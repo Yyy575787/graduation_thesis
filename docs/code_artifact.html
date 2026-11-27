@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>面向动态交互的端到端自动驾驶闭环轨迹规划研究 — 系统架构彩图</title>
+  <!-- 引入 Tailwind CSS 与 Inter / Noto Sans SC 字体 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* 自定义滚动条用于详情抽屉 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-100">
+
+  <!-- 顶部控制工具栏 -->
+  <header class="z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <!-- 左侧标题与副标 -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-orange-500 to-emerald-600 text-white font-bold shadow-sm shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+        </svg>
+      </div>
+      <div class="truncate">
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">
+          面向动态交互的端到端自动驾驶闭环轨迹规划研究
+        </h1>
+        <p class="text-xs text-slate-500 hidden md:block truncate">
+          World4Scorer 风格四阶段系统总体架构图 · 点击任意模块查看输入/输出张量与公式 · 支持拖拽平移与滚轮缩放
+        </p>
+      </div>
+    </div>
+
+    <!-- 中间架构模式切换胶囊 -->
+    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shadow-inner overflow-x-auto max-w-full">
+      <button id="mode-full" data-mode="full" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm whitespace-nowrap">
+        完整架构 (含备选风险门控)
+      </button>
+      <button id="mode-core" data-mode="core" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        核心主线 (动态 RPE 推演)
+      </button>
+      <button id="mode-baseline" data-mode="baseline" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        SIMPL-Plan 基线对照
+      </button>
+    </div>
+
+    <!-- 右侧动画、缩放与高清导出按钮 -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- 数据流动画开关 -->
+      <button id="btn-animate" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors" title="开关数据流动画">
+        <span id="anim-dot" class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+        <span class="hidden sm:inline">数据流动画</span>
+      </button>
+
+      <!-- 缩放控制组 -->
+      <div class="flex items-center bg-slate-100 rounded-xl border border-slate-200 p-0.5">
+        <button id="btn-zoom-out" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition-colors" title="缩小">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+        </button>
+        <span id="zoom-label" class="px-1.5 text-xs font-mono-code font-medium text-slate-600 min-w-[44px] text-center">100%</span>
+        <button id="btn-zoom-in" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition-colors" title="放大">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        </button>
+        <button id="btn-reset-view" class="px-2 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-900 transition-colors border-l border-slate-200 ml-0.5" title="重置视图居中">
+          重置视图
+        </button>
+      </div>
+
+      <!-- 导出高清 PNG 彩图 -->
+      <button id="btn-export" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm active:scale-[0.98] transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span>导出高清 PNG 彩图</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主画布区域 -->
+  <main id="canvas-container" class="relative flex-1 w-full h-full overflow-hidden bg-slate-50">
+    <canvas id="arch-canvas"></canvas>
+
+    <!-- 左下角操作提示浮层 -->
+    <div class="pointer-events-none absolute bottom-3 left-4 z-10 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur border border-slate-200/80 shadow-sm text-xs text-slate-600">
+      <span class="inline-block w-2 h-2 rounded-full bg-blue-500"></span>
+      <span>点击画布中任意模块查看张量规格与数学公式 · 滚轮缩放 · 左键拖拽平移</span>
+    </div>
+
+    <!-- 节点详情检查卡片（点击任意模块后弹出） -->
+    <aside id="detail-card" class="hidden absolute bottom-4 right-4 z-20 w-[92vw] sm:w-[400px] max-h-[75vh] flex flex-col rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl overflow-hidden transition-all">
+      <div id="detail-header" class="flex items-start justify-between gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/80">
+        <div>
+          <span id="detail-stage-badge" class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold mb-1 bg-blue-100 text-blue-700">
+            Stage 1 · 共享底座
+          </span>
+          <h2 id="detail-title" class="text-sm font-bold text-slate-900">模块名称</h2>
+        </div>
+        <button id="btn-close-detail" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll text-xs leading-relaxed">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">核心功能与设计动机</div>
+          <p id="detail-desc" class="text-slate-700"></p>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] font-semibold text-slate-500 mb-0.5">输入张量 / 状态</div>
+            <div id="detail-input" class="font-mono-code text-[11px] font-medium text-slate-800 break-words"></div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] font-semibold text-slate-500 mb-0.5">输出张量 / 物理量</div>
+            <div id="detail-output" class="font-mono-code text-[11px] font-medium text-indigo-700 break-words"></div>
+          </div>
+        </div>
+        <div id="detail-formula-box" class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <div class="text-[11px] font-semibold text-amber-800 mb-0.5">关键数学表征</div>
+          <div id="detail-formula" class="font-mono-code text-[11px] text-amber-950"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 导出提示 Toast -->
+    <div id="export-toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg">
+      <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span>已导出 4K 高清架构彩图 (3840×1920 PNG)</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. 逻辑画布尺寸与全局配置 (Logical Canvas: 1920 x 960)
+      // =========================================================================
+      const LOGICAL_W = 1920;
+      const LOGICAL_H = 960;
+
+      const canvas = document.getElementById('arch-canvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvas-container');
+
+      // 交互状态
+      const state = {
+        mode: 'full', // 'full' | 'core' | 'baseline'
+        animateFlow: true,
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragMoved: false,
+        hoveredNodeId: null,
+        selectedNodeId: null,
+        flowPhase: 0,
+        lastTouchDist: null
+      };
+
+      // =========================================================================
+      // 2. 四阶段容器、节点、连线与详细元数据定义
+      // =========================================================================
+      const STAGES = [
+        {
+          id: 'stage1',
+          title: 'Stage 1 · 结构化场景编码与静态融合',
+          subtitle: '共享底座 · 继承自 SIMPL-Plan 矢量化架构',
+          x: 36, y: 88, w: 400, h: 576,
+          fill: '#EFF6FF', border: '#2563EB', headerBg: '#1D4ED8', badgeBg: '#DBEAFE', badgeText: '#1E40AF',
+          activeModes: ['full', 'core', 'baseline']
+        },
+        {
+          id: 'stage2',
+          title: 'Stage 2 · 候选提议与动态 RPE 推演',
+          subtitle: '核心创新 · 动作条件化潜空间交互世界模型',
+          x: 468, y: 88, w: 600, h: 576,
+          fill: '#FFF7ED', border: '#EA580C', headerBg: '#C2410C', badgeBg: '#FFEDD5', badgeText: '#9A3412',
+          activeModes: ['full', 'core'],
+          isCoreFocus: true
+        },
+        {
+          id: 'stage3',
+          title: 'Stage 3 · 未来交互评价与轨迹选择',
+          subtitle: '交互多目标打分 + 备选安全门控',
+          x: 1100, y: 88, w: 408, h: 576,
+          fill: '#F5F3FF', border: '#7C3AED', headerBg: '#6D28D9', badgeBg: '#EDE9FE', badgeText: '#5B21B6',
+          activeModes: ['full', 'core']
+        },
+        {
+          id: 'stage4',
+          title: 'Stage 4 · nuPlan 闭环跟踪与反馈',
+          subtitle: '规控耦合闭环执行与动力学仿真',
+          x: 1540, y: 88, w: 344, h: 576,
+          fill: '#ECFDF5', border: '#059669', headerBg: '#047857', badgeBg: '#D1FAE5', badgeText: '#065F46',
+          activeModes: ['full', 'core', 'baseline']
+        }
+      ];
+
+      // 可点击检查的节点列表
+      const NODES = [
+        // --- Stage 1 ---
+        {
+          id: 'nuplan_input',
+          stage: 'Stage 1 · 共享底座',
+          stageColor: 'blue',
+          title: 'nuPlan 矢量化场景输入',
+          subtitle: '局部坐标系变换 · 路由与灯态注入',
+          x: 54, y: 152, w: 364, h: 162,
+          fill: '#FFFFFF', border: '#60A5FA', accent: '#2563EB',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: 'nuPlan 实时观测 (EgoState, TrackedObjects, HD Map, Route, TrafficLight)',
+          outputs: 'Actor: [B, Na, 20, Ca]  |  Map+Route+TL: [B, Nm, 10, Cm]',
+          formula: 'T_local(p_i) = R(θ_i^0)^T (p_i - p_i^0),  Map 拼接 is_on_route ⊕ OneHot(TL)',
+          desc: '从 nuPlan 数据库或在线仿真帧提取自车及周边 Na-1 个跟踪目标过去 2s (20帧) 轨迹，转换至各自 t=0 实例级局部坐标系；同时提取 100m 内车道中心线折线，并拼接全局导航路由掩码 (Route Mask) 与信号灯通行状态，赋予网络明确的行驶意图。'
+        },
+        {
+          id: 'actor_encoder',
+          stage: 'Stage 1 · 共享底座',
+          stageColor: 'blue',
+          title: 'Actor Encoder',
+          subtitle: '1D-CNN 时序运动编码器',
+          x: 54, y: 342, w: 174, h: 112,
+          fill: '#FFFFFF', border: '#60A5FA', accent: '#2563EB',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: 'Actor 历史局部特征 [B, Na, 20, Ca]',
+          outputs: '智能体实例特征 F_actor ∈ ℝ^[B, Na, D]',
+          formula: 'F_actor = Conv1D_ResNet(Δx, Δy, v_x, v_y, cosΔθ, sinΔθ, L, W)',
+          desc: '沿用 SIMPL 轻量化残差一维卷积网络提取各交通参与者的历史运动学特征（包含速度为 0 的路边临停车辆，统一作为动态智能体实例处理），输出 D=128 维实例嵌入。'
+        },
+        {
+          id: 'map_encoder',
+          stage: 'Stage 1 · 共享底座',
+          stageColor: 'blue',
+          title: 'Map Encoder',
+          subtitle: '车道折线 + 路由/灯态编码',
+          x: 244, y: 342, w: 174, h: 112,
+          fill: '#FFFFFF', border: '#60A5FA', accent: '#2563EB',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: 'Map 折线与语义特征 [B, Nm, 10, Cm]',
+          outputs: '地图拓扑特征 F_map ∈ ℝ^[B, Nm, D]',
+          formula: 'F_map = PointNet_MLP([p_local, v_dir, is_on_route, TL_onehot])',
+          desc: '在折线局部坐标系下编码车道中心线几何形状、拓扑连接方向、导航路由归属掩码以及信号灯通行规则，实现几何拓扑与交通规则的统一矢量化表征。'
+        },
+        {
+          id: 'sft_fusion',
+          stage: 'Stage 1 · 共享底座',
+          stageColor: 'blue',
+          title: '静态对称融合 SFT (t = 0)',
+          subtitle: '基于 t=0 静态相对位姿 RPE₀ 的对称注意力',
+          x: 54, y: 484, w: 364, h: 160,
+          fill: '#FFFFFF', border: '#2563EB', accent: '#1D4ED8',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: 'F_actor [B, Na, D], F_map [B, Nm, D], t=0 静态相对位姿 RPE₀',
+          outputs: 'H_ego^(0) ∈ ℝ^[B, 1, D]  |  H_agents^(0) ∈ ℝ^[B, Na-1, D]',
+          formula: 'Attn(Q_i, K_j + ψ(RPE_{i→j}^0), V_j + ψ(RPE_{i→j}^0))',
+          desc: '原版 SIMPL 对称融合变压器（Symmetric Fusion Transformer）。利用 t=0 时刻所有实例间的距离、相对航向与双视角方位角 RPE₀ 进行对称注意力交互，建立初始时刻平移与旋转不变的全局上下文表征。'
+        },
+
+        // --- Baseline Bypass Node ---
+        {
+          id: 'baseline_decoder',
+          stage: '对照基线 · SIMPL-Plan Base',
+          stageColor: 'slate',
+          title: 'SIMPL-Plan 基线解码器 (MLP + argmax 模仿选轨)',
+          subtitle: '跳过未来动态推演 · 直接回归连续轨迹并按模仿置信度选轨',
+          x: 572, y: 696, w: 460, h: 86,
+          fill: '#F8FAFC', border: '#64748B', accent: '#475569',
+          isDashed: true,
+          activeModes: ['baseline'],
+          inputs: '静态融合自车特征 H_ego^(0) ∈ ℝ^[B, 1, D]',
+          outputs: 'K=6 候选轨迹 [B, K, T, 3] → 取 argmax(p_imit) 输出 τ_base',
+          formula: 'τ_base = τ^(k*),  k* = argmax_k p_imit^(k),  L_base = L_WTA + λ L_cls',
+          desc: '纯净 SIMPL-Plan 规划基线（消融实验 B1）。不考虑自车动作对周车的博弈诱导（无动态 RPE 更新），也不评估未来碰撞风险，仅通过 Winner-Takes-All 模仿学习损失训练并选取模仿概率最高的模态执行。'
+        },
+
+        // --- Stage 2 ---
+        {
+          id: 'proposal_head',
+          stage: 'Stage 2 · 核心创新 (世界模型)',
+          stageColor: 'orange',
+          title: '多模态轨迹提议头',
+          subtitle: '生成 K=6 条自车连续候选动作序列',
+          x: 488, y: 152, w: 272, h: 126,
+          fill: '#FFFFFF', border: '#F97316', accent: '#EA580C',
+          activeModes: ['full', 'core'],
+          inputs: 'H_ego^(0) ∈ ℝ^[B, 1, D]',
+          outputs: 'τ_ego^(k) ∈ ℝ^[B, K, T, 3] (x, y, θ)  |  模仿先验 p_imit^(k)',
+          formula: '{τ_ego^(k), p_imit^(k)}_{k=1}^K = MLP_prop(H_ego^(0)),  K=6, T=16',
+          desc: '基于 t=0 融合特征生成 K=6 条覆盖加速抢行、匀速跟驰、减速让行及横向变道意图的连续候选轨迹，作为后续反事实交互推演的条件动作输入。'
+        },
+        {
+          id: 'topm_filter',
+          stage: 'Stage 2 · 核心创新 (世界模型)',
+          stageColor: 'orange',
+          title: 'Top-M 交互目标筛选',
+          subtitle: '锁定关键博弈周车以控制显存开销',
+          x: 776, y: 152, w: 272, h: 126,
+          fill: '#FFFFFF', border: '#F97316', accent: '#EA580C',
+          activeModes: ['full', 'core'],
+          inputs: 'H_agents^(0) ∈ ℝ^[B, Na-1, D] 及 t=0 相对运动状态',
+          outputs: '关键交互周车特征 H_topM^(0) ∈ ℝ^[B, M, D] (M=8)',
+          formula: 'Idx_M = TopM_min( ||p_j^0 - p_ego^0||_2 - α · v_rel )',
+          desc: '根据欧氏距离与相对接近速度筛选与自车交互最紧密的 M=8 个周边车辆，将后续逐步动态推演张量锁定在轻量级 [B, K, M, D]，确保 8GB 显存下高效训练与实时推理。'
+        },
+        {
+          id: 'dynamic_rpe_loop',
+          stage: 'Stage 2 · 核心创新 (世界模型)',
+          stageColor: 'orange',
+          title: '逐步动态 RPE 潜空间推演循环 (t = 1 ... T)',
+          subtitle: '假设位姿更新 → Dynamic RPE 重算 → GRU 状态转移 → 周车条件响应解码',
+          x: 488, y: 304, w: 560, h: 340,
+          fill: '#FFFBF5', border: '#EA580C', accent: '#C2410C',
+          activeModes: ['full', 'core'],
+          inputs: 'τ_ego^(k) [B, K, T, 3],  H_ego^(0),  H_topM^(0) [B, M, D]',
+          outputs: '条件潜状态 H_{k,1:T}  |  周车条件分布 Ŷ_agents | τ_ego^(k) ∈ ℝ^[B, K, M, T, 4]',
+          formula: 'RPE_{k,t} = Encode(p_ego^(k,t), p̂_agent^(k,t-1));  H_{k,t} = GRU(H_{k,t-1}, RPE_{k,t})',
+          desc: '核心反事实世界模型模块：在未来时间步 t=1...T 内，利用自车在候选轨迹 k 上的假设位姿实时重算自车与周车的动态相对位姿 RPE_{k,t}，经 GRUCell 与条件注意力更新潜状态，推演自车不同动作下周车的条件响应轨迹与二维高斯不确定性包络 (μ̂_x, μ̂_y, σ̂_x, σ̂_y)。'
+        },
+
+        // --- Stage 3 ---
+        {
+          id: 'interaction_evaluator',
+          stage: 'Stage 3 · 交互打分与选轨',
+          stageColor: 'purple',
+          title: '交互感知多目标评价器',
+          subtitle: '融合未来推演态势评估 TTC · DAC · Progress · Imitation',
+          x: 1120, y: 152, w: 368, h: 224,
+          fill: '#FFFFFF', border: '#8B5CF6', accent: '#7C3AED',
+          activeModes: ['full', 'core'],
+          inputs: '推演潜状态 H_{k,1:T},  周车条件分布 Ŷ_agents | τ_ego^(k),  路由与地图边界',
+          outputs: '多目标子分 (S_TTC, S_DAC, S_Prog, S_Imit) 与综合得分 S_total^(k)',
+          formula: 'S_total^(k) = w₁ S_TTC^(k) + w₂ S_DAC^(k) + w₃ S_Prog^(k) + w₄ log p_imit^(k)',
+          desc: '基于推演出的未来多步周车概率分布与自车轨迹，显式计算时空碰撞时间风险 (TTC / 碰撞概率)、可行驶区域合规度 (DAC) 与沿导航路由通行进度 (Progress)，输出物理可解释的多目标轨迹评价得分。'
+        },
+        {
+          id: 'risk_gate',
+          stage: 'Stage 3 · 备选消融模块',
+          stageColor: 'purple',
+          title: '【备选模块】安全门控选轨 (Risk Gate)',
+          subtitle: '硬安全阈值过滤高风险模态 · 输出最优连续执行轨迹 τ*',
+          x: 1120, y: 412, w: 368, h: 232,
+          fill: '#FAF5FF', border: '#7C3AED', accent: '#6D28D9',
+          isDashed: true,
+          isOptional: true,
+          activeModes: ['full'],
+          inputs: '候选轨迹 τ_ego^(k),  综合得分 S_total^(k),  未来碰撞概率 P_col^(k) 与越界指标',
+          outputs: '最优安全连续轨迹 τ* = {(x_t, y_t, θ_t)}_{t=1}^T ∈ ℝ^[T, 3]',
+          formula: '𝕀_safe^(k) = 𝕀(P_col^(k) ≤ δ_col ∧ DAC^(k) = 1),  k* = argmax_{k: 𝕀_safe^(k)=1} S_total^(k)',
+          desc: '备选安全增强模块（可作为消融实验对照项）。先通过硬安全阈值掩码剔除存在碰撞或越界风险的候选模态，防止“高通行效率分掩盖低安全分”的冒险行为，再在安全候选集中选出最优连续轨迹 τ*。'
+        },
+
+        // --- Stage 4 ---
+        {
+          id: 'ilqr_tracker',
+          stage: 'Stage 4 · 闭环规控执行',
+          stageColor: 'emerald',
+          title: 'iLQR 轨迹跟踪控制器',
+          subtitle: 'IterativeLQRTracker · 迭代线性二次调节器',
+          x: 1560, y: 152, w: 304, h: 218,
+          fill: '#FFFFFF', border: '#10B981', accent: '#059669',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: '最优参考轨迹 τ* ∈ ℝ^[T, 3]  |  当前自车状态 x_0 = [x, y, θ, v]^T',
+          outputs: '最优底层控制指令序列 u_t = [δ_t, a_t]^T (前轮转角与纵向加速度)',
+          formula: 'min_{u} Σ (x_t - x_t^ref)^T Q (x_t - x_t^ref) + u_t^T R u_t',
+          desc: 'nuPlan 官方内置迭代 LQR 轨迹跟踪控制器。围绕单轨运动学模型对参考轨迹进行局部线性化并求解 Riccati 方程，输出平滑且满足执行器约束的前轮转角 δ_t 与加速度 a_t。'
+        },
+        {
+          id: 'vehicle_dynamics',
+          stage: 'Stage 4 · 闭环规控执行',
+          stageColor: 'emerald',
+          title: '单轨车辆动力学与仿真环境',
+          subtitle: 'Kinematic Bicycle Model · CLS-NR / CLS-R (IDM)',
+          x: 1560, y: 412, w: 304, h: 232,
+          fill: '#FFFFFF', border: '#10B981', accent: '#047857',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: '控制指令 u_t = [δ_t, a_t]^T  |  场景交通流配置 (CLS-NR / CLS-R)',
+          outputs: '下一帧自车与周车真实闭环状态 (10Hz 反馈至 Stage 1)',
+          formula: 'ẋ = v cos(θ + β),  ẏ = v sin(θ + β),  θ̇ = (v / L) sin(β)',
+          desc: '基于单轨自行车运动学模型更新自车物理位姿；支持非响应式 (CLS-NR) 与搭载 IDM 智能驾驶员模型的响应式 (CLS-R) 闭环仿真，以 10Hz 频率将新观测反馈给规划器实现连续重规划。'
+        }
+      ];
+
+      // =========================================================================
+      // 3. Canvas 尺寸自适应与视口居中的辅助函数
+      // =========================================================================
+      function fitToViewport(resetTransform = false) {
+        const rect = container.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+        if (resetTransform) {
+          const pad = 20;
+          const availW = Math.max(100, rect.width - pad * 2);
+          const availH = Math.max(100, rect.height - pad * 2);
+          const s = Math.min(availW / LOGICAL_W, availH / LOGICAL_H);
+          state.scale = Math.max(0.35, Math.min(1.6, s));
+          state.offsetX = (rect.width - LOGICAL_W * state.scale) / 2;
+          state.offsetY = (rect.height - LOGICAL_H * state.scale) / 2;
+          updateZoomLabel();
+        }
+      }
+
+      function updateZoomLabel() {
+        const label = document.getElementById('zoom-label');
+        if (label) {
+          label.textContent = `${Math.round(state.scale * 100)}%`;
+        }
+      }
+
+      function screenToLogical(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        return {
+          x: (sx - state.offsetX) / state.scale,
+          y: (sy - state.offsetY) / state.scale
+        };
+      }
+
+      // =========================================================================
+      // 4. Canvas 基础绘图原语 (圆角矩形、徽章、正交箭头、虚线、流动粒子)
+      // =========================================================================
+      function roundRectPath(c, x, y, w, h, r) {
+        const radius = typeof r === 'number'
+          ? { tl: r, tr: r, br: r, bl: r }
+          : Object.assign({ tl: 0, tr: 0, br: 0, bl: 0 }, r);
+        c.beginPath();
+        c.moveTo(x + radius.tl, y);
+        c.lineTo(x + w - radius.tr, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + radius.tr);
+        c.lineTo(x + w, y + h - radius.br);
+        c.quadraticCurveTo(x + w, y + h, x + w - radius.br, y + h);
+        c.lineTo(x + radius.bl, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - radius.bl);
+        c.lineTo(x, y + radius.tl);
+        c.quadraticCurveTo(x, y, x + radius.tl, y);
+        c.closePath();
+      }
+
+      function drawBadge(c, text, x, y, bgColor, textColor, borderColor = null, fontSize = 11) {
+        c.save();
+        c.font = `600 ${fontSize}px "JetBrains Mono", "Inter", "Noto Sans SC", sans-serif`;
+        const metrics = c.measureText(text);
+        const padX = 8;
+        const h = fontSize + 8;
+        const w = metrics.width + padX * 2;
+        roundRectPath(c, x, y, w, h, 6);
+        c.fillStyle = bgColor;
+        c.fill();
+        if (borderColor) {
+          c.strokeStyle = borderColor;
+          c.lineWidth = 1;
+          c.stroke();
+        }
+        c.fillStyle = textColor;
+        c.textBaseline = 'middle';
+        c.fillText(text, x + padX, y + h / 2 + 0.5);
+        c.restore();
+        return { w, h };
+      }
+
+      function drawArrowPath(c, points, options = {}) {
+        const {
+          color = '#334155',
+          width = 2.2,
+          dashed = false,
+          dashPattern = [7, 5],
+          alpha = 1,
+          arrowSize = 9,
+          animate = false,
+          phase = 0,
+          particleColor = '#F97316'
+        } = options;
+
+        if (!points || points.length < 2) return;
+
+        c.save();
+        c.globalAlpha = alpha;
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        if (dashed) {
+          c.setLineDash(dashPattern);
+        }
+
+        // 绘制折线
+        c.beginPath();
+        c.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          c.lineTo(points[i].x, points[i].y);
+        }
+        c.stroke();
+        c.setLineDash([]);
+
+        // 绘制终点实心箭头
+        const pPrev = points[points.length - 2];
+        const pEnd = points[points.length - 1];
+        const angle = Math.atan2(pEnd.y - pPrev.y, pEnd.x - pPrev.x);
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(pEnd.x, pEnd.y);
+        c.lineTo(
+          pEnd.x - arrowSize * Math.cos(angle - Math.PI / 6),
+          pEnd.y - arrowSize * Math.sin(angle - Math.PI / 6)
+        );
+        c.lineTo(
+          pEnd.x - arrowSize * 0.72 * Math.cos(angle),
+          pEnd.y - arrowSize * 0.72 * Math.sin(angle)
+        );
+        c.lineTo(
+          pEnd.x - arrowSize * Math.cos(angle + Math.PI / 6),
+          pEnd.y - arrowSize * Math.sin(angle + Math.PI / 6)
+        );
+        c.closePath();
+        c.fill();
+
+        // 流动粒子动画
+        if (animate) {
+          let totalLen = 0;
+          const segLens = [];
+          for (let i = 1; i < points.length; i++) {
+            const dx = points[i].x - points[i - 1].x;
+            const dy = points[i].y - points[i - 1].y;
+            const len = Math.hypot(dx, dy);
+            segLens.push(len);
+            totalLen += len;
+          }
+          if (totalLen > 10) {
+            const spacing = 95;
+            const count = Math.max(1, Math.floor(totalLen / spacing));
+            for (let k = 0; k < count; k++) {
+              const dist = ((phase * 130 + k * (totalLen / count)) % totalLen);
+              let acc = 0;
+              for (let i = 0; i < segLens.length; i++) {
+                if (acc + segLens[i] >= dist) {
+                  const t = (dist - acc) / segLens[i];
+                  const px = points[i].x + (points[i + 1].x - points[i].x) * t;
+                  const py = points[i].y + (points[i + 1].y - points[i].y) * t;
+                  c.beginPath();
+                  c.arc(px, py, 3.6, 0, Math.PI * 2);
+                  c.fillStyle = particleColor;
+                  c.fill();
+                  c.beginPath();
+                  c.arc(px, py, 6.2, 0, Math.PI * 2);
+                  c.fillStyle = particleColor + '33';
+                  c.fill();
+                  break;
+                }
+                acc += segLens[i];
+              }
+            }
+          }
+        }
+        c.restore();
+      }
+
+      // =========================================================================
+      // 5. 嵌入式微型学术插画 (World4Scorer 风格关键视觉亮点)
+      // =========================================================================
+
+      // (A) Stage 1: nuPlan 矢量化地图 + 绿色 Route Mask + 信号灯 + 自车/周车微缩图
+      function drawMiniNuplanScene(c, x, y, w, h) {
+        c.save();
+        roundRectPath(c, x, y, w, h, 8);
+        c.fillStyle = '#F8FAFC';
+        c.fill();
+        c.strokeStyle = '#CBD5E1';
+        c.lineWidth = 1;
+        c.stroke();
+        c.clip();
+
+        // 两条并行弧形车道中心线
+        // 左侧普通车道 (灰色虚线)
+        c.strokeStyle = '#94A3B8';
+        c.lineWidth = 2;
+        c.setLineDash([4, 3]);
+        c.beginPath();
+        c.moveTo(x + 28, y + h - 8);
+        c.quadraticCurveTo(x + 28, y + h * 0.45, x + 46, y + 10);
+        c.stroke();
+        c.setLineDash([]);
+
+        // 右侧导航路由车道 (高亮绿色 Route Mask 宽带 + 中心箭头)
+        c.strokeStyle = '#10B98133';
+        c.lineWidth = 14;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(x + 64, y + h - 8);
+        c.quadraticCurveTo(x + 64, y + h * 0.48, x + 94, y + 12);
+        c.stroke();
+
+        c.strokeStyle = '#059669';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(x + 64, y + h - 8);
+        c.quadraticCurveTo(x + 64, y + h * 0.48, x + 94, y + 12);
+        c.stroke();
+
+        // 自车蓝色矩形 (Ego)
+        c.save();
+        c.translate(x + 64, y + h - 22);
+        roundRectPath(c, -7, -11, 14, 22, 3);
+        c.fillStyle = '#2563EB';
+        c.fill();
+        c.fillStyle = '#DBEAFE';
+        c.fillRect(-5, -7, 10, 5);
+        c.restore();
+
+        // 周车橙色矩形 (Agent)
+        c.save();
+        c.translate(x + 31, y + 36);
+        c.rotate(0.18);
+        roundRectPath(c, -6.5, -10, 13, 20, 3);
+        c.fillStyle = '#F97316';
+        c.fill();
+        c.restore();
+
+        // 迷你红绿灯图标 (右上角)
+        roundRectPath(c, x + w - 22, y + 8, 14, 30, 4);
+        c.fillStyle = '#1E293B';
+        c.fill();
+        c.beginPath(); c.arc(x + w - 15, y + 15, 3, 0, Math.PI * 2); c.fillStyle = '#EF4444'; c.fill();
+        c.beginPath(); c.arc(x + w - 15, y + 23, 3, 0, Math.PI * 2); c.fillStyle = '#F59E0B'; c.fill();
+        c.beginPath(); c.arc(x + w - 15, y + 31, 3, 0, Math.PI * 2); c.fillStyle = '#10B981'; c.fill();
+
+        // 标签
+        c.font = '600 9px "Inter", sans-serif';
+        c.fillStyle = '#047857';
+        c.fillText('Route', x + 74, y + h - 6);
+        c.restore();
+      }
+
+      // (B) Stage 2: 动态 RPE 几何重算与周车二维高斯不确定性包络微缩图
+      function drawMiniDynamicRPEIllustration(c, x, y, w, h, animPhase) {
+        c.save();
+        roundRectPath(c, x, y, w, h, 10);
+        c.fillStyle = '#FFFFFF';
+        c.fill();
+        c.strokeStyle = '#FDBA74';
+        c.lineWidth = 1.4;
+        c.stroke();
+        c.clip();
+
+        // 顶部小标题栏
+        c.fillStyle = '#FFF7ED';
+        c.fillRect(x, y, w, 26);
+        c.font = '700 10.5px "Inter", "Noto Sans SC", sans-serif';
+        c.fillStyle = '#9A3412';
+        c.fillText('动态 RPE 与不确定性包络示意', x + 10, y + 17);
+
+        // 背景道路网格
+        c.strokeStyle = '#F1F5F9';
+        c.lineWidth = 1;
+        for (let gx = x + 16; gx < x + w; gx += 22) {
+          c.beginPath(); c.moveTo(gx, y + 26); c.lineTo(gx, y + h); c.stroke();
+        }
+        for (let gy = y + 42; gy < y + h; gy += 22) {
+          c.beginPath(); c.moveTo(x, gy); c.lineTo(x + w, gy); c.stroke();
+        }
+
+        // 车道线
+        c.strokeStyle = '#CBD5E1';
+        c.lineWidth = 1.5;
+        c.setLineDash([5, 4]);
+        c.beginPath();
+        c.moveTo(x + w * 0.5, y + h);
+        c.lineTo(x + w * 0.5, y + 30);
+        c.stroke();
+        c.setLineDash([]);
+
+        // 自车初始位置 (左下)
+        const ego0 = { x: x + 52, y: y + h - 42 };
+        // 自车候选轨迹1 (直行加速 - 高亮实线)
+        const egoT1 = { x: x + 56, y: y + 118 };
+        // 自车候选轨迹2 (右侧切入 - 虚线)
+        const egoT2 = { x: x + 98, y: y + 128 };
+
+        // 绘制候选轨迹曲线
+        c.strokeStyle = '#93C5FD';
+        c.lineWidth = 1.8;
+        c.setLineDash([4, 3]);
+        c.beginPath();
+        c.moveTo(ego0.x, ego0.y);
+        c.quadraticCurveTo(x + 76, y + h - 85, egoT2.x, egoT2.y);
+        c.stroke();
+
+        c.strokeStyle = '#2563EB';
+        c.lineWidth = 2.4;
+        c.setLineDash([5, 3]);
+        c.beginPath();
+        c.moveTo(ego0.x, ego0.y);
+        c.lineTo(egoT1.x, egoT1.y);
+        c.stroke();
+        c.setLineDash([]);
+
+        // 周车位置及未来不确定性包络 (右上方)
+        const agent0 = { x: x + 144, y: y + 92 };
+        const agentT = { x: x + 132, y: y + 58 };
+
+        // 周车未来二维高斯不确定性包络 (渐变椭圆)
+        const pulse = 1 + 0.06 * Math.sin(animPhase * 4);
+        c.save();
+        c.translate(agentT.x, agentT.y);
+        c.rotate(-0.22);
+        c.beginPath();
+        c.ellipse(0, 0, 26 * pulse, 15 * pulse, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(249, 115, 22, 0.16)';
+        c.fill();
+        c.strokeStyle = '#F97316';
+        c.lineWidth = 1.2;
+        c.setLineDash([3, 2]);
+        c.stroke();
+        c.setLineDash([]);
+        c.restore();
+
+        // 动态 RPE 向量连线 (t=0 灰色 vs t=T 橙红色高亮)
+        c.strokeStyle = '#94A3B8';
+        c.lineWidth = 1.2;
+        c.setLineDash([3, 3]);
+        c.beginPath();
+        c.moveTo(ego0.x, ego0.y);
+        c.lineTo(agent0.x, agent0.y);
+        c.stroke();
+
+        c.strokeStyle = '#EA580C';
+        c.lineWidth = 2;
+        c.setLineDash([4, 2]);
+        c.beginPath();
+        c.moveTo(egoT1.x, egoT1.y);
+        c.lineTo(agentT.x, agentT.y);
+        c.stroke();
+        c.setLineDash([]);
+
+        // 绘制自车 t=0 实体与 t=T 假设虚影
+        c.save();
+        c.translate(ego0.x, ego0.y);
+        roundRectPath(c, -8, -13, 16, 26, 3.5);
+        c.fillStyle = '#1D4ED8';
+        c.fill();
+        c.restore();
+
+        c.save();
+        c.translate(egoT1.x, egoT1.y);
+        roundRectPath(c, -8, -13, 16, 26, 3.5);
+        c.fillStyle = 'rgba(37, 99, 235, 0.25)';
+        c.fill();
+        c.strokeStyle = '#2563EB';
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.restore();
+
+        // 绘制周车实体
+        c.save();
+        c.translate(agent0.x, agent0.y);
+        c.rotate(-0.2);
+        roundRectPath(c, -7.5, -12, 15, 24, 3.5);
+        c.fillStyle = '#EA580C';
+        c.fill();
+        c.restore();
+
+        // 标注文字
+        c.font = '600 9.5px "JetBrains Mono", monospace';
+        c.fillStyle = '#64748B';
+        c.fillText('RPE₀', x + 92, y + 168);
+        c.fillStyle = '#C2410C';
+        c.fillText('RPE_{k,t}', x + 76, y + 88);
+        c.fillStyle = '#9A3412';
+        c.fillText('(μ̂, σ̂)', agentT.x - 16, agentT.y - 18);
+
+        // 底部说明
+        c.fillStyle = '#FFF7ED';
+        c.fillRect(x, y + h - 24, w, 24);
+        c.font = '500 9.5px "Inter", "Noto Sans SC", sans-serif';
+        c.fillStyle = '#7C2D12';
+        c.fillText('按假设位姿重算相对距离与方位角', x + 10, y + h - 8);
+
+        c.restore();
+      }
+
+      // (C) Stage 3: 多目标子得分横向柱状图微缩插画 (TTC / DAC / Progress / Imit)
+      function drawMiniScoreBars(c, x, y, w, h) {
+        c.save();
+        roundRectPath(c, x, y, w, h, 8);
+        c.fillStyle = '#FAF5FF';
+        c.fill();
+        c.strokeStyle = '#DDD6FE';
+        c.lineWidth = 1;
+        c.stroke();
+
+        const metrics = [
+          { label: 'TTC 安全', val: 0.92, color: '#10B981' },
+          { label: 'DAC 合规', val: 0.96, color: '#3B82F6' },
+          { label: 'Progress', val: 0.81, color: '#8B5CF6' },
+          { label: 'Imitation', val: 0.74, color: '#F59E0B' }
+        ];
+
+        const rowH = (h - 14) / metrics.length;
+        metrics.forEach((m, idx) => {
+          const ry = y + 9 + idx * rowH;
+          c.font = '600 10px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#4C1D95';
+          c.textBaseline = 'middle';
+          c.fillText(m.label, x + 10, ry + rowH * 0.42);
+
+          const barX = x + 76;
+          const barW = w - 122;
+          const barH = 7;
+          roundRectPath(c, barX, ry + rowH * 0.42 - barH / 2, barW, barH, 3.5);
+          c.fillStyle = '#E9D5FF';
+          c.fill();
+
+          roundRectPath(c, barX, ry + rowH * 0.42 - barH / 2, barW * m.val, barH, 3.5);
+          c.fillStyle = m.color;
+          c.fill();
+
+          c.font = '600 9.5px "JetBrains Mono", monospace';
+          c.fillStyle = '#5B21B6';
+          c.fillText(m.val.toFixed(2), barX + barW + 6, ry + rowH * 0.42);
+        });
+        c.restore();
+      }
+
+      // (D) Stage 4: 单轨自行车运动学模型简图
+      function drawMiniBicycleModel(c, x, y, w, h) {
+        c.save();
+        roundRectPath(c, x, y, w, h, 8);
+        c.fillStyle = '#F0FDF4';
+        c.fill();
+        c.strokeStyle = '#A7F3D0';
+        c.lineWidth = 1;
+        c.stroke();
+
+        // 车身轴线
+        const cy = y + h * 0.56;
+        const rearX = x + 34;
+        const frontX = x + w - 42;
+        c.strokeStyle = '#047857';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(rearX, cy);
+        c.lineTo(frontX, cy);
+        c.stroke();
+
+        // 后轮
+        roundRectPath(c, rearX - 11, cy - 4, 22, 8, 2);
+        c.fillStyle = '#065F46';
+        c.fill();
+
+        // 前轮 (带前轮转角 δ)
+        c.save();
+        c.translate(frontX, cy);
+        c.rotate(-0.32);
+        roundRectPath(c, -11, -4, 22, 8, 2);
+        c.fillStyle = '#059669';
+        c.fill();
+        c.restore();
+
+        // 质心与速度矢量 v
+        const cgX = (rearX + frontX) * 0.48;
+        c.beginPath();
+        c.arc(cgX, cy, 4, 0, Math.PI * 2);
+        c.fillStyle = '#DC2626';
+        c.fill();
+
+        c.strokeStyle = '#2563EB';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(cgX, cy);
+        c.lineTo(cgX + 34, cy - 14);
+        c.stroke();
+
+        c.font = '600 9.5px "JetBrains Mono", monospace';
+        c.fillStyle = '#065F46';
+        c.fillText('L (轴距)', cgX - 16, cy + 16);
+        c.fillStyle = '#047857';
+        c.fillText('δ', frontX + 14, cy - 6);
+        c.fillStyle = '#1D4ED8';
+        c.fillText('v, β', cgX + 36, cy - 12);
+        c.restore();
+      }
+
+      // =========================================================================
+      // 6. 主渲染引擎 (支持屏幕交互渲染与 4K 无UI高清导出)
+      // =========================================================================
+      function renderDiagram(c, isExport = false) {
+        const mode = state.mode;
+        const animate = !isExport && state.animateFlow;
+
+        // 1. 纸张背景与工程微网格
+        c.fillStyle = '#F8FAFC';
+        c.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        c.strokeStyle = '#E2E8F0';
+        c.lineWidth = 0.8;
+        const gridStep = 32;
+        c.beginPath();
+        for (let gx = 0; gx <= LOGICAL_W; gx += gridStep) {
+          c.moveTo(gx, 0);
+          c.lineTo(gx, LOGICAL_H);
+        }
+        for (let gy = 0; gy <= LOGICAL_H; gy += gridStep) {
+          c.moveTo(0, gy);
+          c.lineTo(LOGICAL_W, gy);
+        }
+        c.stroke();
+
+        // 外边框 (学术论文插图规范框)
+        c.strokeStyle = '#CBD5E1';
+        c.lineWidth = 1.5;
+        roundRectPath(c, 12, 12, LOGICAL_W - 24, LOGICAL_H - 24, 14);
+        c.stroke();
+
+        // 2. 顶部学术图题栏
+        c.font = '700 22px "Inter", "Noto Sans SC", sans-serif';
+        c.fillStyle = '#0F172A';
+        c.textBaseline = 'middle';
+        c.fillText('面向动态交互的端到端自动驾驶闭环轨迹规划系统总体架构', 36, 42);
+
+        c.font = '500 13px "Inter", sans-serif';
+        c.fillStyle = '#64748B';
+        c.fillText('Closed-Loop Trajectory Planning via Symmetric Scene Representation & Action-Conditioned Dynamic RPE Rollout', 36, 66);
+
+        // 右上角模式标签印章
+        const modeTitleMap = {
+          full: '视图模式：完整架构 (动态 RPE 推演 + 备选风险门控)',
+          core: '视图模式：核心主线 (动态 RPE 动作条件化推演)',
+          baseline: '视图模式：SIMPL-Plan 基线对照 (t=0 静态融合)'
+        };
+        drawBadge(c, modeTitleMap[mode], LOGICAL_W - 405, 32, '#EFF6FF', '#1E40AF', '#BFDBFE', 12);
+
+        // 3. 绘制四个横向大阶段容器 (Stages 1 - 4)
+        STAGES.forEach((st) => {
+          const isActive = st.activeModes.includes(mode);
+          c.save();
+          c.globalAlpha = isActive ? 1.0 : 0.28;
+
+          // 容器阴影
+          c.shadowColor = st.isCoreFocus && isActive ? 'rgba(234, 88, 12, 0.14)' : 'rgba(15, 23, 42, 0.05)';
+          c.shadowBlur = st.isCoreFocus ? 18 : 10;
+          c.shadowOffsetY = 4;
+
+          roundRectPath(c, st.x, st.y, st.w, st.h, 16);
+          c.fillStyle = st.fill;
+          c.fill();
+
+          c.shadowColor = 'transparent';
+          c.lineWidth = st.isCoreFocus ? 2.6 : 1.8;
+          c.strokeStyle = st.border;
+          c.stroke();
+
+          // 顶部阶段标题条
+          roundRectPath(c, st.x, st.y, st.w, 48, { tl: 16, tr: 16, br: 0, bl: 0 });
+          c.fillStyle = st.headerBg;
+          c.fill();
+
+          c.font = '700 14.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#FFFFFF';
+          c.textBaseline = 'middle';
+          c.fillText(st.title, st.x + 16, st.y + 18);
+
+          c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          c.fillText(st.subtitle, st.x + 16, st.y + 36);
+
+          c.restore();
+        });
+
+        // 4. 绘制连线 (在节点下方绘制保证层级整洁)
+        const isCoreOrFull = mode === 'full' || mode === 'core';
+        const isFull = mode === 'full';
+        const isBaseline = mode === 'baseline';
+
+        // Stage 1 内部连线
+        // nuplan_input -> actor_encoder
+        drawArrowPath(c, [
+          { x: 141, y: 314 },
+          { x: 141, y: 342 }
+        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
+
+        // nuplan_input -> map_encoder
+        drawArrowPath(c, [
+          { x: 331, y: 314 },
+          { x: 331, y: 342 }
+        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
+
+        // actor_encoder -> sft_fusion
+        drawArrowPath(c, [
+          { x: 141, y: 454 },
+          { x: 141, y: 484 }
+        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
+
+        // map_encoder -> sft_fusion
+        drawArrowPath(c, [
+          { x: 331, y: 454 },
+          { x: 331, y: 484 }
+        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
+
+        // Stage 1 (SFT) -> Stage 2 (Proposal Head & Top-M Filter)
+        drawArrowPath(c, [
+          { x: 418, y: 530 },
+          { x: 452, y: 530 },
+          { x: 452, y: 215 },
+          { x: 488, y: 215 }
+        ], {
+          color: '#EA580C', width: 2.5,
+          alpha: isCoreOrFull ? 1 : 0.22,
+          animate: animate && isCoreOrFull,
+          phase: state.flowPhase,
+          particleColor: '#F97316'
+        });
+
+        // 分支到 Top-M Filter
+        drawArrowPath(c, [
+          { x: 452, y: 288 },
+          { x: 912, y: 288 },
+          { x: 912, y: 278 }
+        ], {
+          color: '#EA580C', width: 2,
+          alpha: isCoreOrFull ? 0.9 : 0.2,
+          animate: false
+        });
+
+        // Stage 1 (SFT) -> Stage 2 (Dynamic RPE Loop initial H^(0))
+        drawArrowPath(c, [
+          { x: 418, y: 576 },
+          { x: 488, y: 576 }
+        ], {
+          color: '#EA580C', width: 2.4,
+          alpha: isCoreOrFull ? 1 : 0.22,
+          animate: animate && isCoreOrFull,
+          phase: state.flowPhase,
+          particleColor: '#F97316'
+        });
+
+        // Proposal Head -> Dynamic RPE Loop (tau_ego^(k))
+        drawArrowPath(c, [
+          { x: 624, y: 278 },
+          { x: 624, y: 304 }
+        ], {
+          color: '#EA580C', width: 2.4,
+          alpha: isCoreOrFull ? 1 : 0.22,
+          animate: animate && isCoreOrFull,
+          phase: state.flowPhase,
+          particleColor: '#F97316'
+        });
+
+        // Top-M Filter -> Dynamic RPE Loop
+        drawArrowPath(c, [
+          { x: 912, y: 278 },
+          { x: 912, y: 304 }
+        ], {
+          color: '#EA580C', width: 2.2,
+          alpha: isCoreOrFull ? 1 : 0.22,
+          animate: animate && isCoreOrFull,
+          phase: state.flowPhase,
+          particleColor: '#F97316'
+        });
+
+        // Stage 2 (Dynamic RPE Loop) -> Stage 3 (Interaction Evaluator)
+        drawArrowPath(c, [
+          { x: 1048, y: 470 },
+          { x: 1084, y: 470 },
+          { x: 1084, y: 264 },
+          { x: 1120, y: 264 }
+        ], {
+          color: '#7C3AED', width: 2.6,
+          alpha: isCoreOrFull ? 1 : 0.22,
+          animate: animate && isCoreOrFull,
+          phase: state.flowPhase,
+          particleColor: '#8B5CF6'
+        });
+
+        // Stage 3 Evaluator -> Risk Gate (完整架构模式)
+        drawArrowPath(c, [
+          { x: 1304, y: 376 },
+          { x: 1304, y: 412 }
+        ], {
+          color: '#7C3AED', width: 2.4,
+          dashed: true, dashPattern: [6, 4],
+          alpha: isFull ? 1 : 0.25,
+          animate: animate && isFull,
+          phase: state.flowPhase,
+          particleColor: '#8B5CF6'
+        });
+
+        // Stage 3 Risk Gate -> Stage 4 iLQR Tracker (完整架构模式)
+        drawArrowPath(c, [
+          { x: 1488, y: 528 },
+          { x: 1524, y: 528 },
+          { x: 1524, y: 252 },
+          { x: 1560, y: 252 }
+        ], {
+          color: '#059669', width: 2.6,
+          alpha: isFull ? 1 : 0.22,
+          animate: animate && isFull,
+          phase: state.flowPhase,
+          particleColor: '#10B981'
+        });
+
+        // Stage 3 Evaluator -> Stage 4 iLQR Tracker 直通路径 (核心主线模式，跳过备选 Risk Gate)
+        drawArrowPath(c, [
+          { x: 1488, y: 232 },
+          { x: 1560, y: 232 }
+        ], {
+          color: '#059669', width: 2.6,
+          dashed: mode !== 'core',
+          alpha: mode === 'core' ? 1 : 0.28,
+          animate: animate && mode === 'core',
+          phase: state.flowPhase,
+          particleColor: '#10B981'
+        });
+
+        // Stage 4: iLQR Tracker -> Vehicle Dynamics
+        drawArrowPath(c, [
+          { x: 1712, y: 370 },
+          { x: 1712, y: 412 }
+        ], {
+          color: '#059669', width: 2.5,
+          animate, phase: state.flowPhase, particleColor: '#10B981'
+        });
+
+        // Baseline Bypass 连线: SFT -> Baseline Decoder -> iLQR Tracker
+        drawArrowPath(c, [
+          { x: 236, y: 644 },
+          { x: 236, y: 739 },
+          { x: 572, y: 739 }
+        ], {
+          color: '#475569', width: isBaseline ? 2.6 : 1.8,
+          dashed: true, dashPattern: [7, 5],
+          alpha: isBaseline ? 1 : 0.35,
+          animate: animate && isBaseline,
+          phase: state.flowPhase,
+          particleColor: '#64748B'
+        });
+
+        drawArrowPath(c, [
+          { x: 1032, y: 739 },
+          { x: 1524, y: 739 },
+          { x: 1524, y: 274 },
+          { x: 1560, y: 274 }
+        ], {
+          color: '#475569', width: isBaseline ? 2.6 : 1.8,
+          dashed: true, dashPattern: [7, 5],
+          alpha: isBaseline ? 1 : 0.35,
+          animate: animate && isBaseline,
+          phase: state.flowPhase,
+          particleColor: '#64748B'
+        });
+
+        // 底部 10Hz 闭环反馈回路: Stage 4 Vehicle Dynamics -> Stage 1 nuPlan Input
+        drawArrowPath(c, [
+          { x: 1712, y: 644 },
+          { x: 1712, y: 816 },
+          { x: 20, y: 816 },
+          { x: 20, y: 232 },
+          { x: 54, y: 232 }
+        ], {
+          color: '#059669', width: 2.8,
+          alpha: 1,
+          animate,
+          phase: state.flowPhase,
+          particleColor: '#10B981'
+        });
+
+        // 底部闭环反馈说明徽章
+        drawBadge(
+          c,
+          '⟳ 10Hz 闭环状态反馈 (Receding Horizon Closed-Loop · 跟踪位姿与局部感知更新)',
+          680, 804, '#ECFDF5', '#065F46', '#6EE7B7', 11.5
+        );
+
+        // 5. 绘制各个功能模块卡片与内部细节
+        NODES.forEach((node) => {
+          const isActive = node.activeModes.includes(mode);
+          const isHovered = !isExport && state.hoveredNodeId === node.id;
+          const isSelected = !isExport && state.selectedNodeId === node.id;
+
+          c.save();
+          c.globalAlpha = isActive ? 1.0 : 0.26;
+
+          // 选中或悬停外发光
+          if (isSelected || isHovered) {
+            c.shadowColor = isSelected ? 'rgba(37, 99, 235, 0.38)' : 'rgba(15, 23, 42, 0.18)';
+            c.shadowBlur = isSelected ? 18 : 12;
+          } else {
+            c.shadowColor = 'rgba(15, 23, 42, 0.05)';
+            c.shadowBlur = 6;
+            c.shadowOffsetY = 2;
+          }
+
+          roundRectPath(c, node.x, node.y, node.w, node.h, 12);
+          c.fillStyle = node.fill;
+          c.fill();
+          c.shadowColor = 'transparent';
+
+          if (node.isDashed) {
+            c.setLineDash([7, 4]);
+          }
+          c.lineWidth = isSelected ? 3 : (isHovered ? 2.4 : 1.7);
+          c.strokeStyle = isSelected ? '#2563EB' : node.border;
+          c.stroke();
+          c.setLineDash([]);
+
+          // 左侧色条装饰
+          roundRectPath(c, node.x, node.y + 10, 4.5, node.h - 20, 2);
+          c.fillStyle = node.accent;
+          c.fill();
+
+          // 逐一绘制每个节点的定制排版与微缩插画
+          drawNodeContent(c, node);
+
+          c.restore();
+        });
+
+        // 6. 绘制底部学术图例栏 (Legend Bar)
+        drawLegendBar(c);
+      }
+
+      function drawNodeContent(c, node) {
+        const padX = 14;
+        const tx = node.x + padX;
+        const ty = node.y + 18;
+
+        if (node.id === 'nuplan_input') {
+          // 左侧微型矢量化地图插画
+          drawMiniNuplanScene(c, node.x + 12, node.y + 12, 126, node.h - 24);
+          const rx = node.x + 148;
+          c.font = '700 13.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, rx, ty);
+
+          c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('实例级局部坐标系 · 路由与红绿灯', rx, ty + 19);
+
+          drawBadge(c, 'Actor: [B, Na, 20, Ca]', rx, ty + 34, '#EFF6FF', '#1D4ED8', '#BFDBFE', 10.5);
+          drawBadge(c, 'Map+Route+TL: [B, Nm, 10, Cm]', rx, ty + 62, '#ECFDF5', '#047857', '#A7F3D0', 10.5);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#64748B';
+          c.fillText('含过去2s轨迹、Route Mask及4维灯态', rx, ty + 102);
+        }
+
+        else if (node.id === 'actor_encoder') {
+          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('1D-CNN 时序运动编码', tx, ty + 18);
+
+          drawBadge(c, 'F_actor: [B, Na, D]', tx, ty + 36, '#EFF6FF', '#1E40AF', '#BFDBFE', 10.5);
+
+          c.font = '500 10px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#64748B';
+          c.fillText('自车与周车(含临停)统一编码', tx, ty + 74);
+        }
+
+        else if (node.id === 'map_encoder') {
+          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('车道折线 + 语义规则编码', tx, ty + 18);
+
+          drawBadge(c, 'F_map: [B, Nm, D]', tx, ty + 36, '#EFF6FF', '#1E40AF', '#BFDBFE', 10.5);
+
+          c.font = '500 10px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#64748B';
+          c.fillText('编码拓扑方向与导航路由意图', tx, ty + 74);
+        }
+
+        else if (node.id === 'sft_fusion') {
+          c.font = '700 13.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          drawBadge(c, '原版 SFT 融合', node.x + node.w - 102, node.y + 10, '#DBEAFE', '#1E3A8A', null, 10);
+
+          c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('基于 t=0 静态相对位姿 RPE₀ (Δd, Δθ, α) 的对称交互注意力', tx, ty + 20);
+
+          drawBadge(c, 'H_ego^(0) ∈ ℝ^[B, 1, D]', tx, ty + 38, '#EFF6FF', '#1D4ED8', '#93C5FD', 10.5);
+          drawBadge(c, 'H_agents^(0) ∈ ℝ^[B, Na-1, D]', tx + 168, ty + 38, '#EFF6FF', '#1D4ED8', '#93C5FD', 10.5);
+
+          c.font = '500 10.5px "JetBrains Mono", monospace';
+          c.fillStyle = '#334155';
+          c.fillText('Attn(Q_i, K_j + ψ(RPE_{i→j}^0), V_j + ψ(RPE_{i→j}^0))', tx, ty + 78);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#64748B';
+          c.fillText('建立初始时刻平移与旋转不变的全局场景上下文表征', tx, ty + 102);
+        }
+
+        else if (node.id === 'baseline_decoder') {
+          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#1E293B';
+          c.fillText(node.title, tx, ty);
+
+          drawBadge(c, '对照基线 B1', node.x + node.w - 94, node.y + 10, '#E2E8F0', '#334155', null, 10);
+
+          c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('跳过动态 RPE 未来交互推演 · MLP 一次性解码 K=6 条轨迹并取 argmax(p_imit)', tx, ty + 21);
+
+          drawBadge(c, 'τ_base = τ^(argmax p_imit)', tx, ty + 38, '#F1F5F9', '#334155', '#CBD5E1', 10.5);
+          drawBadge(c, 'Loss: L_WTA + λ·L_cls', tx + 210, ty + 38, '#F1F5F9', '#334155', '#CBD5E1', 10.5);
+        }
+
+        else if (node.id === 'proposal_head') {
+          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('生成 K=6 条自车连续候选动作序列', tx, ty + 18);
+
+          drawBadge(c, 'τ_ego^(k) ∈ ℝ^[B, K, T, 3]', tx, ty + 36, '#FFF7ED', '#C2410C', '#FDBA74', 10.5);
+          drawBadge(c, '模仿先验 p_imit^(k)', tx, ty + 64, '#FEF3C7', '#92400E', '#FDE68A', 10.5);
+        }
+
+        else if (node.id === 'topm_filter') {
+          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('锁定 M=8 个高相关博弈周车目标', tx, ty + 18);
+
+          drawBadge(c, 'H_topM^(0) ∈ ℝ^[B, M, D]', tx, ty + 36, '#FFF7ED', '#C2410C', '#FDBA74', 10.5);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#7C2D12';
+          c.fillText('控制局部交互规模，适配 8GB 显存', tx, ty + 74);
+        }
+
+        else if (node.id === 'dynamic_rpe_loop') {
+          // 标题栏
+          c.font = '700 14px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#9A3412';
+          c.fillText(node.title, tx, ty);
+
+          drawBadge(c, '核心创新 · 反事实推演', node.x + node.w - 142, node.y + 9, '#FFEDD5', '#9A3412', '#FDBA74', 10);
+
+          // 左侧三个子步骤卡片
+          const subX = node.x + 14;
+          const subW = 312;
+
+          // Sub 1: 假设位姿更新 & Dynamic RPE 重算
+          roundRectPath(c, subX, node.y + 44, subW, 82, 9);
+          c.fillStyle = '#FFFFFF';
+          c.fill();
+          c.strokeStyle = '#FB923C';
+          c.lineWidth = 1.4;
+          c.stroke();
+
+          c.font = '700 12px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText('① 假设位姿更新 & Dynamic RPE 重算', subX + 10, node.y + 62);
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('按自车假设位姿 (x_{k,t}, y_{k,t}, θ_{k,t}) 实时重算相对位姿', subX + 10, node.y + 80);
+          drawBadge(c, 'RPE_{k,t} ∈ ℝ^[B, K, M, D]', subX + 10, node.y + 92, '#FFF7ED', '#C2410C', '#FED7AA', 10);
+
+          // Sub 1 -> Sub 2 小箭头
+          drawArrowPath(c, [{ x: subX + 156, y: node.y + 126 }, { x: subX + 156, y: node.y + 140 }], {
+            color: '#EA580C', width: 2, arrowSize: 7
+          });
+
+          // Sub 2: 潜空间状态转移 (GRUCell + 条件注意力)
+          roundRectPath(c, subX, node.y + 140, subW, 82, 9);
+          c.fillStyle = '#FFFFFF';
+          c.fill();
+          c.strokeStyle = '#FB923C';
+          c.lineWidth = 1.4;
+          c.stroke();
+
+          c.font = '700 12px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText('② 潜空间状态转移 (GRUCell + 条件注意力)', subX + 10, node.y + 158);
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('融合动作条件与动态相对几何演化，更新时序潜状态', subX + 10, node.y + 176);
+          drawBadge(c, 'H_{k,t} = GRUCell(H_{k,t-1}, Attn(RPE_{k,t}))', subX + 10, node.y + 188, '#FFF7ED', '#9A3412', '#FED7AA', 10);
+
+          // Sub 2 -> Sub 3 小箭头
+          drawArrowPath(c, [{ x: subX + 156, y: node.y + 222 }, { x: subX + 156, y: node.y + 236 }], {
+            color: '#EA580C', width: 2, arrowSize: 7
+          });
+
+          // Sub 3: 周车条件响应解码器
+          roundRectPath(c, subX, node.y + 236, subW, 88, 9);
+          c.fillStyle = '#FFFFFF';
+          c.fill();
+          c.strokeStyle = '#EA580C';
+          c.lineWidth = 1.6;
+          c.stroke();
+
+          c.font = '700 12px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText('③ 周车条件响应解码器', subX + 10, node.y + 254);
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('预测周车条件未来分布 (μ̂_x, μ̂_y, σ̂_x, σ̂_y)', subX + 10, node.y + 272);
+          drawBadge(c, 'Ŷ_agents | τ_ego^(k) ∈ ℝ^[B, K, M, T, 4]', subX + 10, node.y + 286, '#FFEDD5', '#9A3412', '#FDBA74', 10);
+
+          // 时间步循环回环箭头 (t -> t+1) 连接 Sub 3/Sub 2 回到 Sub 1
+          drawArrowPath(c, [
+            { x: subX + subW, y: node.y + 182 },
+            { x: subX + subW + 14, y: node.y + 182 },
+            { x: subX + subW + 14, y: node.y + 84 },
+            { x: subX + subW, y: node.y + 84 }
+          ], {
+            color: '#DC2626', width: 2.2, dashed: true, dashPattern: [4, 3], arrowSize: 7,
+            animate: !false && state.animateFlow && (state.mode !== 'baseline'),
+            phase: state.flowPhase * 1.4,
+            particleColor: '#EF4444'
+          });
+
+          c.save();
+          c.font = '700 9.5px "JetBrains Mono", monospace';
+          c.fillStyle = '#DC2626';
+          c.fillText('t→t+1', subX + subW - 6, node.y + 135);
+          c.restore();
+
+          // 右侧嵌入式几何示意插画
+          drawMiniDynamicRPEIllustration(c, node.x + 346, node.y + 44, 200, 280, state.flowPhase);
+        }
+
+        else if (node.id === 'interaction_evaluator') {
+          c.font = '700 13.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('基于推演态势解码时空碰撞风险、路由合规与通行效率', tx, ty + 19);
+
+          // 嵌入式多目标评分横向柱状图
+          drawMiniScoreBars(c, tx, node.y + 48, node.w - 28, 108);
+
+          drawBadge(c, '综合得分: S_total^(k) = Σ w_i · S_i^(k)', tx, node.y + 168, '#F5F3FF', '#5B21B6', '#C4B5FD', 10.5);
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#64748B';
+          c.fillText('核心主线模式下直接按 S_total^(k) 选轨输出', tx, node.y + 204);
+        }
+
+        else if (node.id === 'risk_gate') {
+          c.font = '700 13.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#4C1D95';
+          c.fillText(node.title, tx, ty);
+
+          drawBadge(c, 'Optional / 备选消融', node.x + node.w - 122, node.y + 10, '#EDE9FE', '#6D28D9', '#C4B5FD', 10);
+
+          c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('硬安全阈值过滤高碰撞概率与越界候选轨迹模态', tx, ty + 21);
+
+          drawBadge(c, '安全掩码: 𝕀_safe^(k) = 𝕀(P_col ≤ δ ∧ DAC = 1)', tx, ty + 40, '#FFFFFF', '#5B21B6', '#DDD6FE', 10.5);
+
+          c.font = '600 11px "JetBrains Mono", monospace';
+          c.fillStyle = '#4C1D95';
+          c.fillText('k* = argmax_{k: 𝕀_safe^(k)=1} S_total^(k)', tx, ty + 78);
+
+          drawBadge(c, '最优安全执行轨迹: τ* ∈ ℝ^[T, 3] (x, y, θ)', tx, ty + 96, '#EDE9FE', '#4C1D95', '#A78BFA', 11);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#6B21A8';
+          c.fillText('杜绝“高通行分掩盖低安全分”的冒险激进决策', tx, ty + 136);
+        }
+
+        else if (node.id === 'ilqr_tracker') {
+          c.font = '700 13.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          drawBadge(c, 'LQR 控制', node.x + node.w - 72, node.y + 10, '#D1FAE5', '#065F46', null, 10);
+
+          c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('IterativeLQRTracker 迭代线性二次调节器', tx, ty + 20);
+
+          drawBadge(c, '控制输出: u_t = [δ_t, a_t]^T', tx, ty + 38, '#ECFDF5', '#047857', '#6EE7B7', 11);
+
+          c.font = '500 10.5px "JetBrains Mono", monospace';
+          c.fillStyle = '#334155';
+          c.fillText('min_u Σ ||x_t - x_t^ref||_Q² + ||u_t||_R²', tx, ty + 78);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('• 求解最优前轮转角 δ_t 与纵向加速度 a_t', tx, ty + 102);
+          c.fillText('• 抑制离散轨迹抖动，保证底层执行器平滑', tx, ty + 122);
+        }
+
+        else if (node.id === 'vehicle_dynamics') {
+          c.font = '700 13.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#0F172A';
+          c.fillText(node.title, tx, ty);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#475569';
+          c.fillText('Kinematic Bicycle Model · 车辆位姿步进', tx, ty + 19);
+
+          // 嵌入式单轨自行车模型简图
+          drawMiniBicycleModel(c, tx, node.y + 48, node.w - 28, 86);
+
+          drawBadge(c, 'CLS-NR 回放  |  CLS-R (IDM 响应式周车)', tx, node.y + 146, '#ECFDF5', '#065F46', '#A7F3D0', 10.5);
+
+          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#047857';
+          c.fillText('支持 nuBoard 多维安全、效率与舒适度自动评测', tx, node.y + 184);
+        }
+      }
+
+      // =========================================================================
+      // 7. 底部图例栏 (Legend Bar)
+      // =========================================================================
+      function drawLegendBar(c) {
+        const lx = 36;
+        const ly = 856;
+        const lw = LOGICAL_W - 72;
+        const lh = 68;
+
+        roundRectPath(c, lx, ly, lw, lh, 12);
+        c.fillStyle = '#FFFFFF';
+        c.fill();
+        c.strokeStyle = '#CBD5E1';
+        c.lineWidth = 1.2;
+        c.stroke();
+
+        c.font = '700 12.5px "Inter", "Noto Sans SC", sans-serif';
+        c.fillStyle = '#1E293B';
+        c.textBaseline = 'middle';
+        c.fillText('图例说明 (Legend)：', lx + 18, ly + lh / 2);
+
+        const items = [
+          { type: 'solid-orange', label: '动态 RPE 推演主干数据流 (核心创新)', x: lx + 165 },
+          { type: 'loop-red', label: '时间步循环推演 (t = 1 ... T)', x: lx + 485 },
+          { type: 'dashed-purple', label: '备选消融模块边界 (Risk Gate)', x: lx + 745 },
+          { type: 'dashed-gray', label: 'SIMPL-Plan 基线旁路 (静默对照)', x: lx + 1025 },
+          { type: 'solid-green', label: '10Hz 闭环动力学与观测反馈', x: lx + 1315 },
+          { type: 'gaussian', label: '周车条件不确定性包络 (μ̂, σ̂)', x: lx + 1585 }
+        ];
+
+        items.forEach((item) => {
+          const cy = ly + lh / 2;
+          const ix = item.x;
+
+          c.save();
+          if (item.type === 'solid-orange') {
+            c.strokeStyle = '#EA580C';
+            c.lineWidth = 2.6;
+            c.beginPath(); c.moveTo(ix, cy); c.lineTo(ix + 28, cy); c.stroke();
+          } else if (item.type === 'loop-red') {
+            c.strokeStyle = '#DC2626';
+            c.lineWidth = 2.2;
+            c.setLineDash([4, 3]);
+            c.beginPath(); c.moveTo(ix, cy); c.lineTo(ix + 28, cy); c.stroke();
+          } else if (item.type === 'dashed-purple') {
+            roundRectPath(c, ix, cy - 8, 26, 16, 4);
+            c.fillStyle = '#FAF5FF';
+            c.fill();
+            c.strokeStyle = '#7C3AED';
+            c.lineWidth = 1.6;
+            c.setLineDash([4, 3]);
+            c.stroke();
+          } else if (item.type === 'dashed-gray') {
+            c.strokeStyle = '#64748B';
+            c.lineWidth = 2;
+            c.setLineDash([5, 4]);
+            c.beginPath(); c.moveTo(ix, cy); c.lineTo(ix + 28, cy); c.stroke();
+          } else if (item.type === 'solid-green') {
+            c.strokeStyle = '#059669';
+            c.lineWidth = 2.6;
+            c.beginPath(); c.moveTo(ix, cy); c.lineTo(ix + 28, cy); c.stroke();
+          } else if (item.type === 'gaussian') {
+            c.beginPath();
+            c.ellipse(ix + 14, cy, 13, 7, 0, 0, Math.PI * 2);
+            c.fillStyle = 'rgba(249, 115, 22, 0.2)';
+            c.fill();
+            c.strokeStyle = '#F97316';
+            c.lineWidth = 1.3;
+            c.setLineDash([3, 2]);
+            c.stroke();
+          }
+          c.restore();
+
+          c.font = '500 11.5px "Inter", "Noto Sans SC", sans-serif';
+          c.fillStyle = '#334155';
+          c.fillText(item.label, ix + 34, cy);
+        });
+      }
+
+      // =========================================================================
+      // 8. 动画主循环
+      // =========================================================================
+      let lastTime = performance.now();
+      function animationLoop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.animateFlow) {
+          state.flowPhase = (state.flowPhase + dt) % 100;
+        }
+
+        const dpr = window.devicePixelRatio || 1;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 应用设备像素比与当前视口平移缩放
+        ctx.scale(dpr, dpr);
+        ctx.translate(state.offsetX, state.offsetY);
+        ctx.scale(state.scale, state.scale);
+
+        renderDiagram(ctx, false);
+        ctx.restore();
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      // =========================================================================
+      // 9. 交互逻辑：节点命中检测、详情卡片、平移缩放与高清导出
+      // =========================================================================
+      function hitTestNode(lx, ly) {
+        // 反向遍历优先命中上层节点
+        for (let i = NODES.length - 1; i >= 0; i--) {
+          const n = NODES[i];
+          if (lx >= n.x && lx <= n.x + n.w && ly >= n.y && ly <= n.y + n.h) {
+            return n;
+          }
+        }
+        return null;
+      }
+
+      function showDetailCard(node) {
+        const card = document.getElementById('detail-card');
+        if (!node) {
+          card.classList.add('hidden');
+          return;
+        }
+        const badge = document.getElementById('detail-stage-badge');
+        const colorMap = {
+          blue: 'bg-blue-100 text-blue-700',
+          orange: 'bg-orange-100 text-orange-800',
+          purple: 'bg-purple-100 text-purple-800',
+          emerald: 'bg-emerald-100 text-emerald-800',
+          slate: 'bg-slate-200 text-slate-700'
+        };
+        badge.className = `inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold mb-1 ${colorMap[node.stageColor] || colorMap.blue}`;
+        badge.textContent = node.stage;
+
+        document.getElementById('detail-title').textContent = node.title;
+        document.getElementById('detail-desc').textContent = node.desc;
+        document.getElementById('detail-input').textContent = node.inputs;
+        document.getElementById('detail-output').textContent = node.outputs;
+        document.getElementById('detail-formula').textContent = node.formula;
+
+        card.classList.remove('hidden');
+      }
+
+      // 鼠标拖拽与点击
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        state.isDragging = true;
+        state.dragMoved = false;
+        state.dragStartX = e.clientX - state.offsetX;
+        state.dragStartY = e.clientY - state.offsetY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (state.isDragging) {
+          const nx = e.clientX - state.dragStartX;
+          const ny = e.clientY - state.dragStartY;
+          if (Math.hypot(nx - state.offsetX, ny - state.offsetY) > 3) {
+            state.dragMoved = true;
+          }
+          state.offsetX = nx;
+          state.offsetY = ny;
+          return;
+        }
+        const pt = screenToLogical(e.clientX, e.clientY);
+        const hit = hitTestNode(pt.x, pt.y);
+        state.hoveredNodeId = hit ? hit.id : null;
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        if (!state.dragMoved) {
+          const pt = screenToLogical(e.clientX, e.clientY);
+          const hit = hitTestNode(pt.x, pt.y);
+          state.selectedNodeId = hit ? hit.id : null;
+          showDetailCard(hit);
+        }
+      });
+
+      // 滚轮以指针为中心缩放
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        const newScale = Math.max(0.35, Math.min(2.4, state.scale * zoomFactor));
+        const ratio = newScale / state.scale;
+
+        state.offsetX = mx - (mx - state.offsetX) * ratio;
+        state.offsetY = my - (my - state.offsetY) * ratio;
+        state.scale = newScale;
+        updateZoomLabel();
+      }, { passive: false });
+
+      // 触摸屏双指缩放与单指拖拽支持
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          state.isDragging = true;
+          state.dragMoved = false;
+          state.dragStartX = e.touches[0].clientX - state.offsetX;
+          state.dragStartY = e.touches[0].clientY - state.offsetY;
+        } else if (e.touches.length === 2) {
+          state.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          state.lastTouchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && state.isDragging) {
+          const nx = e.touches[0].clientX - state.dragStartX;
+          const ny = e.touches[0].clientY - state.dragStartY;
+          if (Math.hypot(nx - state.offsetX, ny - state.offsetY) > 4) {
+            state.dragMoved = true;
+          }
+          state.offsetX = nx;
+          state.offsetY = ny;
+        } else if (e.touches.length === 2 && state.lastTouchDist) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          const rect = canvas.getBoundingClientRect();
+          const mx = midX - rect.left;
+          const my = midY - rect.top;
+
+          const newScale = Math.max(0.35, Math.min(2.4, state.scale * (dist / state.lastTouchDist)));
+          const ratio = newScale / state.scale;
+          state.offsetX = mx - (mx - state.offsetX) * ratio;
+          state.offsetY = my - (my - state.offsetY) * ratio;
+          state.scale = newScale;
+          state.lastTouchDist = dist;
+          updateZoomLabel();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (e.touches.length === 0) {
+          if (state.isDragging && !state.dragMoved && e.changedTouches.length === 1) {
+            const pt = screenToLogical(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+            const hit = hitTestNode(pt.x, pt.y);
+            state.selectedNodeId = hit ? hit.id : null;
+            showDetailCard(hit);
+          }
+          state.isDragging = false;
+          state.lastTouchDist = null;
+        }
+      });
+
+      // 模式切换按钮
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach((b) => {
+            if (b.dataset.mode === state.mode) {
+              b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm whitespace-nowrap';
+            } else {
+              b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            }
+          });
+        });
+      });
+
+      // 动画开关按钮
+      document.getElementById('btn-animate').addEventListener('click', () => {
+        state.animateFlow = !state.animateFlow;
+        const dot = document.getElementById('anim-dot');
+        if (state.animateFlow) {
+          dot.classList.remove('bg-slate-400');
+          dot.classList.add('bg-orange-500', 'animate-pulse');
+        } else {
+          dot.classList.remove('bg-orange-500', 'animate-pulse');
+          dot.classList.add('bg-slate-400');
+        }
+      });
+
+      // 缩放与重置按钮
+      function zoomAtCenter(factor) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const newScale = Math.max(0.35, Math.min(2.4, state.scale * factor));
+        const ratio = newScale / state.scale;
+        state.offsetX = cx - (cx - state.offsetX) * ratio;
+        state.offsetY = cy - (cy - state.offsetY) * ratio;
+        state.scale = newScale;
+        updateZoomLabel();
+      }
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAtCenter(1.18));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAtCenter(1 / 1.18));
+      document.getElementById('btn-reset-view').addEventListener('click', () => fitToViewport(true));
+      document.getElementById('btn-close-detail').addEventListener('click', () => {
+        state.selectedNodeId = null;
+        showDetailCard(null);
+      });
+
+      // 导出 4K 高清 PNG 彩图 (3840 x 1920)
+      document.getElementById('btn-export').addEventListener('click', () => {
+        try {
+          const exportScale = 2; // 1920*2 = 3840px 宽，达到出版级清晰度
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = LOGICAL_W * exportScale;
+          offCanvas.height = LOGICAL_H * exportScale;
+          const offCtx = offCanvas.getContext('2d');
+          offCtx.scale(exportScale, exportScale);
+
+          renderDiagram(offCtx, true);
+
+          const dataUrl = offCanvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.download = `闭环轨迹规划系统架构图_${state.mode}_4K.png`;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          // 显示导出成功提示
+          const toast = document.getElementById('export-toast');
+          toast.classList.remove('opacity-0', 'translate-y-2');
+          setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-2');
+          }, 2600);
+        } catch (err) {
+          console.error('导出 PNG 失败:', err);
+        }
+      });
+
+      // 初始化窗口尺寸与启动渲染循环
+      window.addEventListener('resize', () => fitToViewport(false));
+      window.onload = function () {
+        fitToViewport(true);
+        requestAnimationFrame(animationLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
