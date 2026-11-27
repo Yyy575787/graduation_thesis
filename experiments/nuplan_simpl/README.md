@@ -1,6 +1,39 @@
-# nuPlan SIMPL 首轮实验入口
+# nuPlan SIMPL 实验入口
 
-阶段目标是用 mini 日志和地图完成**同一个场景的官方规则规划双闭环**，记录原始输出。下列配置入口已对照 nuPlan devkit v1.2 源码。本仓库当前安排实验和接口适配，首轮仿真状态以实际运行记录为准。
+第一阶段用合成自车、周车和灯态验证 `PlannerInput → 矢量化 → SIMPL 前向`。后续用 mini 日志和地图完成同一个场景的官方规则规划双闭环，记录原始输出。
+
+## 0 矢量化与前向冒烟
+
+在仓库根目录运行。使用 `plantf` 环境，并将 [锁定版本](../../third_party/README.md) 检出到 `third_party/nuplan-devkit` 和 `third_party/simpl`。
+
+```bash
+conda activate plantf
+export PYTHONPATH="$PWD/third_party/nuplan-devkit:$PWD/third_party/simpl${PYTHONPATH:+:$PYTHONPATH}"
+python -m pytest -q experiments/nuplan_simpl/test_vectorizer.py
+python -m experiments.nuplan_simpl.smoke --device cpu
+```
+
+真实地图冒烟只需要地图版本 JSON 和一个城市的 `map.gpkg`。以下示例使用官方 v1.0 地图中的 Pittsburgh。`--map-root` 指向包含 `nuplan-maps-v1.0.json` 的目录，目录下保留 `us-pa-pittsburgh-hazelwood/9.17.1937/map.gpkg`。冒烟入口按需加载指定城市，绕过 devkit 初始化时的四城预加载。从有信号灯的入口及其冲突车道构造历史和灯态，输出候选形状、转换耗时、pack 耗时、平均前向耗时和 CUDA 峰值已分配显存。CPU 环境可用 `--device cpu`。 [官方地图目录](https://github.com/motional/nuplan-devkit/blob/nuplan-devkit-v1.2/docs/dataset_setup.md) · [官方公开数据分发](https://registry.opendata.aws/motional-nuplan/)
+
+```bash
+python -m experiments.nuplan_simpl.smoke \
+  --map-root data/nuplan/maps --map-name us-pa-pittsburgh-hazelwood \
+  --map-version nuplan-maps-v1.0 --device cuda \
+  --cache-dir artifacts/nuplan_simpl/features
+```
+
+| 接口 | 第一阶段契约 |
+| --- | --- |
+| `scene_to_simpl(initialization, planner_input)` | 单场景 Actor `[32,20,19]`、Map `[128,10,13]`、实例掩码、RPE 所需的中心与朝向、原点和实例 ID。通道顺序由 `ACTOR_CHANNELS`、`LANE_CHANNELS` 定义。 |
+| Actor | 当前后轴锚定场景系。实例轨迹以当前自身朝向编码，输入从 `-1.9 s` 到当前时刻，以 `0.1 s` 间隔取目标时间，每格匹配不晚于该时间且最多早 `50 ms` 的历史观测。缺观测不补值。相邻两格均观测到才做差分。检测速度优先，缺失时用有效差分除以实际时间差。 |
+| Map、路由和灯态 | 查询半径配置为 `100 m`，按 devkit 方形查询区域裁剪，中心线分成最长 `30 m` 的折线。每条用 11 个等弧长顶点组成 10 个线段 token。按离自车的距离保留折线，通过 roadblock ID 标注路线，灯态只关联当帧的 connector ID。缺失灯态编码为 `UNKNOWN` 加有效位 `0`，显式未知的有效位为 `1`。 |
+| `pack(scenes)` | 按实例掩码去 padding，输出 `[N_a,19,20]`、`[N_l,10,13]`、逐场景索引和 `[5,N,N]` 稠密 RPE。RPE 节点先 Actor 后 Map，自车始终排首。 |
+| `ego_predictions(model, batch)` | 随机权重前向返回 ego 局部 XY `[B,6,8,2]` 和 `[B,6]` 模态置信度。8 个点是曲线样本。规划时刻、航向恢复和跟踪器接入留到轨迹输出阶段。 |
+| NPZ | 保存 pack 前的定长特征、实例 ID、掩码和锚点。文件键覆盖 schema、转换器源码哈希、地图标识、配置和特征内容，路线或灯态通道变化会改变文件键。读取使用 `allow_pickle=False`。 |
+
+SIMPL 模型沿用 AV1 的 20 帧和 3 层 FPN，采用 Bézier 解码。Python 3.9 的 `fractions.gcd` 兼容和单实例维度修复由适配层处理。冒烟主断言比较切换路线和灯态前后的折线特征与实际 LaneNet 输入，前向形状和有限性用于验证连通性。
+
+2026-11-27 本地实测使用 Pittsburgh v1.0 的 connector `18359`、两名参与者和 73 条折线。RTX 4060 上转换耗时 39.78 ms，pack 1.04 ms，热身后 10 次前向平均 3.83 ms，CUDA 峰值已分配显存 40.98 MiB。转换计时从已打开地图并构造好合成状态后开始。NPZ 重载后的 Actor、Map 与原张量逐元素一致。
 
 ## 1 准备版本和数据
 
