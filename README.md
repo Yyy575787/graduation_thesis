@@ -1,8 +1,8 @@
 # 毕业设计工作区
 
-**面向动态交互的端到端自动驾驶闭环轨迹规划研究**
+**面向动态交互的端到端自动驾驶轨迹规划研究**
 
-*Closed-Loop Trajectory Planning for End-to-End Autonomous Driving in Dynamic Interactive Scenarios*
+*Trajectory Planning for End-to-End Autonomous Driving in Dynamic Interactive Scenarios*
 
 v4 路线自 2026-11-23 启用。以 nuPlan 日志和地图为结构化输入，从 SIMPL 的对称双流编码与连续多模态解码构建规划基线，研究路由与灯态引导、动作条件化动态 RPE 推演及风险门控。采用 nuPlan 官方反应式和非反应式闭环配置，统一 LQR 轨迹跟踪。新路线的训练与仿真结果随实际运行登记。
 

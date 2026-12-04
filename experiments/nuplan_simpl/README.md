@@ -39,36 +39,49 @@ SIMPL 模型沿用 AV1 的 20 帧和 3 层 FPN，采用 Bézier 解码。Python 
 
 在 Ubuntu 或 WSL2 的独立 Miniconda 环境准备开发工具。数据盘准备 nuPlan v1.1 mini 的 SQLite 日志与地图。结构化试验的 `nuplan_mini` 配置关闭相机数据读取。目录中 `nuplan-v1.1/splits/mini` 置于 `NUPLAN_DATA_ROOT` 下，地图位置赋给 `NUPLAN_MAPS_ROOT`，产物位置赋给 `NUPLAN_EXP_ROOT`。先用一份文件实测下载、读取和解压占用，确认地图版本和可读权限。 [数据目录](https://nuplan-devkit.readthedocs.io/en/latest/dataset_setup.html) · [锁定版本](../../third_party/README.md)
 
-在已检出的 nuPlan devkit 源码目录按上游安装说明建立环境。优先把官方 CPU 仿真与 GPU 训练环境隔离。开发时记录运行环境、版本和可用显存。GPU 模型接入之前核对训练和仿真需要共享的 PyTorch、序列化及模型加载版本。 [官方安装说明](https://github.com/motional/nuplan-devkit/blob/nuplan-devkit-v1.2/docs/installation.md)
+本机使用 T7 时，插好并挂载后在运行终端执行 `source "$HOME/nuplan/nuplan12-sim.env"`。若加载失败，先检查挂载和数据目录；其他机器按实际位置设置上述变量。见 [T7 硬盘数据架构](../../docs/20261204/T7硬盘数据架构.md)。
+
+本机官方 IDMPlanner 的 CPU 闭环和 nuBoard 回放统一使用 `nuplan12-sim`，不要复用第 0 节的 `plantf`。版本、实际安装约束和产物见 [B0 单场景验收](../../docs/20261124/B0验收_跑通nuplan%20mini.md)。GPU 模型接入之前核对训练和仿真需要共享的 PyTorch、序列化及模型加载版本。 [官方安装说明](https://github.com/motional/nuplan-devkit/blob/nuplan-devkit-v1.2/docs/installation.md)
 
 ## 2 先跑非反应式闭环
 
-以下在 Linux bash 环境、官方 nuPlan 依赖配置完成后运行。先确认 `NUPLAN_DATA_ROOT`、`NUPLAN_MAPS_ROOT`、`NUPLAN_EXP_ROOT` 指向实际位置。第一次将场景限为 1，找到结果中的 log 和 scenario token 后再精确配对。
+以下在 Linux bash 中运行。先从待用 mini DB 只读选出一个场景，将 DB 的绝对路径、token 和标签分别设为 `PAIR_DB_FILE`、`PAIR_SCENARIO_TOKEN`、`PAIR_SCENARIO_TYPE`。两组均传入这三个值，避免扫描整套 mini，也避免同一 token 有多个标签时选错类别。每次复跑使用新编号。
 
 ```bash
-python -m nuplan.planning.script.run_simulation \
+source "$HOME/nuplan/nuplan12-sim.env"
+unset PYTHONPATH
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+export NUPLAN_DATA_STORE=local
+# 本机验收使用 SSD 上的地图软链接视图，避免 devkit 在 T7 创建 .maplocks。
+export NUPLAN_MAPS_ROOT="$NUPLAN_EXP_ROOT/exp/nuboard_b0_maps"
+conda run -n nuplan12-sim --no-capture-output python -m nuplan.planning.script.run_simulation \
   +simulation=closed_loop_nonreactive_agents \
   planner=idm_planner scenario_builder=nuplan_mini \
-  scenario_filter=all_scenarios scenario_filter.limit_total_scenarios=1 \
-  worker=sequential experiment_uid=smoke_nuplan_nr
+  "scenario_builder.db_files=['${PAIR_DB_FILE:?set one mini DB}']" scenario_filter=all_scenarios \
+  "scenario_filter.scenario_tokens=['${PAIR_SCENARIO_TOKEN:?set scenario token}']" \
+  "scenario_filter.scenario_types=['${PAIR_SCENARIO_TYPE:?set scenario type}']" \
+  worker=sequential gpu=false seed=0 exit_on_failure=true experiment_uid=smoke_nuplan_nr
 ```
 
 检查实际场景ID、`.nuboard` 文件、Hydra 解析配置、原始和聚合指标。场景需有可读地图、有效路线和当前轨迹。按调试结果书写 first-run 记录。若配置解析失败，先检查依赖版本、`+simulation` 默认项和实际源码位置。若找不到 DB，先核对路径、文件拓扑和场景筛选。
 
 ## 3 用同一场景跑反应式闭环
 
-将 `PAIR_SCENARIO_TOKEN` 设置为首轮已记录的场景 token。以下命令从环境中读取，未设置时 bash 报错并阻止开始运行。
+保留上一节的环境和已核对的 DB、token、标签。以下命令在任一值未设置时停止。
 
 ```bash
-python -m nuplan.planning.script.run_simulation \
+conda run -n nuplan12-sim --no-capture-output python -m nuplan.planning.script.run_simulation \
   +simulation=closed_loop_reactive_agents \
   planner=idm_planner scenario_builder=nuplan_mini \
-  scenario_filter=all_scenarios \
-  "scenario_filter.scenario_tokens=[${PAIR_SCENARIO_TOKEN:?set first run scenario token}]" \
-  worker=sequential experiment_uid=smoke_nuplan_r
+  "scenario_builder.db_files=['${PAIR_DB_FILE:?set one mini DB}']" scenario_filter=all_scenarios \
+  "scenario_filter.scenario_tokens=['${PAIR_SCENARIO_TOKEN:?set scenario token}']" \
+  "scenario_filter.scenario_types=['${PAIR_SCENARIO_TYPE:?set scenario type}']" \
+  worker=sequential gpu=false seed=0 exit_on_failure=true experiment_uid=smoke_nuplan_r
 ```
 
 同一场景核对两组 `TwoStageController`、`LQRTracker`、车辆参数及 replay 的 route。反应式配置启用 IDM 车辆响应，其他类型按官方配置处理。运行保存不构成方法对比结论。 [反应式配置](https://github.com/motional/nuplan-devkit/blob/nuplan-devkit-v1.2/nuplan/planning/script/experiments/simulation/closed_loop_reactive_agents.yaml) · [非反应式配置](https://github.com/motional/nuplan-devkit/blob/nuplan-devkit-v1.2/nuplan/planning/script/experiments/simulation/closed_loop_nonreactive_agents.yaml)
+
+本机可从仓库根目录运行 `bash scripts/launch_nuboard_b0.sh` 回放已验收的 NR/R 配对；这不会启动新仿真。页面选择 **Scenarios → Settings → Query Scenario**；场景选择值见脚本提示和验收记录。
 
 ## 4 适配连续轨迹
 
