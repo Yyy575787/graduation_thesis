@@ -1,6 +1,6 @@
 # nuPlan SIMPL 实验入口
 
-第一阶段用合成自车、周车和灯态验证 `PlannerInput → 矢量化 → SIMPL 前向`。后续用 mini 日志和地图完成同一个场景的官方规则规划双闭环，记录原始输出。
+第 0 节用合成自车、周车和灯态验证 `PlannerInput → 矢量化 → SIMPL 前向`；第 2–4 节为本机 mini 双闭环及轨迹适配流程，不是标准集训评命令。
 
 ## 0 矢量化与前向冒烟
 
@@ -39,6 +39,25 @@ SIMPL 模型沿用 AV1 的 20 帧和 3 层 FPN，采用 Bézier 解码。Python 
 
 在 Ubuntu 或 WSL2 的独立 Miniconda 环境准备开发工具。数据盘准备 nuPlan v1.1 mini 的 SQLite 日志与地图。结构化试验的 `nuplan_mini` 配置关闭相机数据读取。目录中 `nuplan-v1.1/splits/mini` 置于 `NUPLAN_DATA_ROOT` 下，地图位置赋给 `NUPLAN_MAPS_ROOT`，产物位置赋给 `NUPLAN_EXP_ROOT`。先用一份文件实测下载、读取和解压占用，确认地图版本和可读权限。 [数据目录](https://nuplan-devkit.readthedocs.io/en/latest/dataset_setup.html) · [锁定版本](../../third_party/README.md)
 
+| 路径 | 用途与交接 |
+| --- | --- |
+| 本机 mini | 接口单测、单批过拟合、LQR 误差、B1–B6 最小双闭环和 nuBoard 调试；不出正式分数 |
+| T7 Val/Test + 云服务器 | Val/Test 仅准备结构化 DB，当前未下载；云端从 train 建缓存并训练，在 Val14 验证和消融，冻结后并发跑 Test14-hard / Test14-random 的 CLS-NR / CLS-R。回传产物按 SHA256 验收后用 T7 DB 离线回放 |
+
+<a id="standard-builder-paths"></a>
+
+标准训评的 Hydra 覆盖项（仅配置约定，不是完整启动命令）：
+
+| 划分 | `scenario_builder` | `scenario_builder.data_root` |
+| --- | --- | --- |
+| Train | `nuplan` | `$NUPLAN_DATA_ROOT/nuplan-v1.1/splits/train` |
+| Val14 / Val14-dev | `nuplan` | `$NUPLAN_DATA_ROOT/nuplan-v1.1/splits/val` |
+| Test14-hard / Test14-random | `nuplan_challenge` | `$NUPLAN_DATA_ROOT/nuplan-v1.1/splits/test` |
+
+同时显式传 `scenario_builder.db_files` 为冻结 manifest 解析出的现机绝对路径列表。只传该列表不会切换 builder，devkit 默认仍为 `nuplan_mini`；标准 builder 自带的旧目录也不会指向上述 `splits/`。启动前核对解析后的 builder、`data_root`、`db_files`、地图根、场景映射及筛选配置。
+
+[标准训评协议](../../docs/论文方向与详细实验设计.md#实验条件与数据划分) · [T7 扩容与回放](../../docs/20261204/T7硬盘数据架构.md#val-test-expansion)
+
 本机使用 T7 时，插好并挂载后在运行终端执行 `source "$HOME/nuplan/nuplan12-sim.env"`。若加载失败，先检查挂载和数据目录；其他机器按实际位置设置上述变量。见 [T7 硬盘数据架构](../../docs/20261204/T7硬盘数据架构.md)。
 
 本机官方 IDMPlanner 的 CPU 闭环和 nuBoard 回放统一使用 `nuplan12-sim`，不要复用第 0 节的 `plantf`。版本、实际安装约束和产物见 [B0 单场景验收](../../docs/20261124/B0验收_跑通nuplan%20mini.md)。GPU 模型接入之前核对训练和仿真需要共享的 PyTorch、序列化及模型加载版本。 [官方安装说明](https://github.com/motional/nuplan-devkit/blob/nuplan-devkit-v1.2/docs/installation.md)
@@ -49,7 +68,7 @@ SIMPL 模型沿用 AV1 的 20 帧和 3 层 FPN，采用 Bézier 解码。Python 
 
 ```bash
 source "$HOME/nuplan/nuplan12-sim.env"
-unset PYTHONPATH
+unset PYTHONPATH NUPLAN_HYDRA_CONFIG_PATH
 export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
 export NUPLAN_DATA_STORE=local
 # 本机验收使用 SSD 上的地图软链接视图，避免 devkit 在 T7 创建 .maplocks。
