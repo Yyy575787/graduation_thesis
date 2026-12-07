@@ -10,10 +10,10 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 
 from . import vectorizer
-from .vectorizer import ACTOR_CHANNELS, LANE_CHANNELS, SceneFeatures, VectorizerConfig
+from .vectorizer import ACTOR_CHANNELS, LANE_CHANNELS, STATIC_CHANNELS, SceneFeatures, VectorizerConfig
 
-SCHEMA_VERSION = 1
-_METADATA_FIELDS = {"anchor_time_us", "actor_ids", "lane_keys"}
+SCHEMA_VERSION = 2
+_METADATA_FIELDS = {"anchor_time_us", "actor_ids", "static_ids", "lane_keys"}
 _ARRAY_FIELDS = tuple(field.name for field in fields(SceneFeatures) if field.name not in _METADATA_FIELDS | {"config"})
 
 
@@ -26,6 +26,7 @@ def _metadata(scene: SceneFeatures, map_identity: str) -> dict:
     return {
         "schema_version": SCHEMA_VERSION, "converter_hash": _converter_hash(), "map_identity": map_identity,
         "actor_channels": ACTOR_CHANNELS, "lane_channels": LANE_CHANNELS,
+        "static_channels": STATIC_CHANNELS,
         "config": asdict(scene.config),
         **{name: getattr(scene, name) for name in _METADATA_FIELDS},
     }
@@ -64,11 +65,13 @@ def load_feature_cache(path: Path) -> SceneFeatures:
             metadata["schema_version"] != SCHEMA_VERSION
             or tuple(metadata["actor_channels"]) != ACTOR_CHANNELS
             or tuple(metadata["lane_channels"]) != LANE_CHANNELS
+            or tuple(metadata.get("static_channels", ())) != STATIC_CHANNELS
         ):
             raise ValueError(f"Unsupported feature schema in {path}")
         return SceneFeatures(
             **{name: archive[name] for name in _ARRAY_FIELDS},
             anchor_time_us=metadata["anchor_time_us"], actor_ids=tuple(metadata["actor_ids"]),
+            static_ids=tuple(metadata["static_ids"]),
             lane_keys=tuple(tuple(key) for key in metadata["lane_keys"]),
             config=VectorizerConfig(**metadata["config"]),
         )

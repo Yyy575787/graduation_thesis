@@ -207,8 +207,8 @@
         {
           id: 'stage1',
           title: 'Stage 1 · 结构化场景编码与静态融合',
-          subtitle: '共享底座 · 继承自 SIMPL-Plan 矢量化架构',
-          x: 36, y: 88, w: 400, h: 576,
+          subtitle: '共享底座 · Actor / Map / Static 三流矢量化',
+          x: 28, y: 88, w: 412, h: 576,
           fill: '#EFF6FF', border: '#2563EB', headerBg: '#1D4ED8', badgeBg: '#DBEAFE', badgeText: '#1E40AF',
           activeModes: ['full', 'core', 'baseline']
         },
@@ -247,42 +247,56 @@
           stage: 'Stage 1 · 共享底座',
           stageColor: 'blue',
           title: 'nuPlan 矢量化场景输入',
-          subtitle: '局部坐标系变换 · 路由与灯态注入',
-          x: 54, y: 152, w: 364, h: 162,
+          subtitle: '动静目标分流 · 路由与灯态注入',
+          x: 44, y: 150, w: 380, h: 166,
           fill: '#FFFFFF', border: '#60A5FA', accent: '#2563EB',
           activeModes: ['full', 'core', 'baseline'],
           inputs: 'nuPlan 实时观测 (EgoState, TrackedObjects, HD Map, Route, TrafficLight)',
-          outputs: 'Actor: [B, Na, 20, Ca]  |  Map+Route+TL: [B, Nm, 10, Cm]',
-          formula: 'T_local(p_i) = R(θ_i^0)^T (p_i - p_i^0),  Map 拼接 is_on_route ⊕ OneHot(TL)',
-          desc: '从 nuPlan 数据库或在线仿真帧提取自车及周边 Na-1 个跟踪目标过去 2s (20帧) 轨迹，转换至各自 t=0 实例级局部坐标系；同时提取 100m 内车道中心线折线，并拼接全局导航路由掩码 (Route Mask) 与信号灯通行状态，赋予网络明确的行驶意图。'
+          outputs: 'Actor: [B, Na, 20, 15] | Static: [B, Ns, 6] | Map+Route+TL: [B, Nm, 10, 13]',
+          formula: 'p_local = (p_world − p_anchor) R(θ_anchor)（行向量）；Map 拼接路由、灯色与灯态有效位',
+          desc: '动态目标含自车最多 32 个，提取含当前的 20 个历史槽；静态障碍最多 64 个，只取当前帧，分别排序和截断。地图按世界轴对齐的 100 m 半宽方框裁剪，附加路由和当帧信号灯。图中带 B 的形状表示场景级张量，实际前向按掩码拼接。'
         },
         {
           id: 'actor_encoder',
           stage: 'Stage 1 · 共享底座',
           stageColor: 'blue',
           title: 'Actor Encoder',
-          subtitle: '1D-CNN 时序运动编码器',
-          x: 54, y: 342, w: 174, h: 112,
+          subtitle: '1D-FPN 历史编码',
+          x: 44, y: 342, w: 120, h: 114,
           fill: '#FFFFFF', border: '#60A5FA', accent: '#2563EB',
           activeModes: ['full', 'core', 'baseline'],
-          inputs: 'Actor 历史局部特征 [B, Na, 20, Ca]',
+          inputs: 'Actor 历史局部特征 [B, Na, 20, 15]',
           outputs: '智能体实例特征 F_actor ∈ ℝ^[B, Na, D]',
-          formula: 'F_actor = Conv1D_ResNet(Δx, Δy, v_x, v_y, cosΔθ, sinΔθ, L, W)',
-          desc: '沿用 SIMPL 轻量化残差一维卷积网络提取各交通参与者的历史运动学特征（包含速度为 0 的路边临停车辆，统一作为动态智能体实例处理），输出 D=128 维实例嵌入。'
+          formula: 'F_actor = ActorNet(Δp, v, cosΔθ, sinΔθ, L, W, OneHot_4, masks_3)',
+          desc: '仅编码 VEHICLE、PEDESTRIAN、BICYCLE、EGO（枚举值 0、1、2、7）。是否属于动态流由类别决定，静止或临停车仍是 VEHICLE；使用一维残差 FPN 输出 D=128。'
         },
         {
           id: 'map_encoder',
           stage: 'Stage 1 · 共享底座',
           stageColor: 'blue',
           title: 'Map Encoder',
-          subtitle: '车道折线 + 路由/灯态编码',
-          x: 244, y: 342, w: 174, h: 112,
+          subtitle: '折线与路由灯态',
+          x: 174, y: 342, w: 120, h: 114,
           fill: '#FFFFFF', border: '#60A5FA', accent: '#2563EB',
           activeModes: ['full', 'core', 'baseline'],
-          inputs: 'Map 折线与语义特征 [B, Nm, 10, Cm]',
+          inputs: 'Map 折线与语义特征 [B, Nm, 10, 13]',
           outputs: '地图拓扑特征 F_map ∈ ℝ^[B, Nm, D]',
           formula: 'F_map = PointNet_MLP([p_local, v_dir, is_on_route, TL_onehot])',
           desc: '在折线局部坐标系下编码车道中心线几何形状、拓扑连接方向、导航路由归属掩码以及信号灯通行规则，实现几何拓扑与交通规则的统一矢量化表征。'
+        },
+        {
+          id: 'static_encoder',
+          stage: 'Stage 1 · 共享底座',
+          stageColor: 'amber',
+          title: 'Static Encoder',
+          subtitle: '单帧静态障碍 MLP',
+          x: 304, y: 342, w: 120, h: 114,
+          fill: '#FFFBEB', border: '#F59E0B', accent: '#B45309',
+          activeModes: ['full', 'core', 'baseline'],
+          inputs: '当帧静态障碍物 [B, Ns, 6]：L, W, OneHot_4',
+          outputs: '障碍物实例特征 F_static ∈ ℝ^[B, Ns, D]，D=128',
+          formula: 'F_static = MLP([L, W, OneHot(cone, barrier, sign, generic)])',
+          desc: '只编码当帧锥桶、路障、施工标牌和通用静态物。障碍物中心与朝向进入场景 RPE；独立的 64 个静态物槽防止路障挤占动态交互配额。静态节点只参与 t=0 融合，不解码未来。'
         },
         {
           id: 'sft_fusion',
@@ -290,13 +304,13 @@
           stageColor: 'blue',
           title: '静态对称融合 SFT (t = 0)',
           subtitle: '基于 t=0 静态相对位姿 RPE₀ 的对称注意力',
-          x: 54, y: 484, w: 364, h: 160,
+          x: 44, y: 484, w: 380, h: 160,
           fill: '#FFFFFF', border: '#2563EB', accent: '#1D4ED8',
           activeModes: ['full', 'core', 'baseline'],
-          inputs: 'F_actor [B, Na, D], F_map [B, Nm, D], t=0 静态相对位姿 RPE₀',
+          inputs: 'F_actor [B,Na,D], F_map [B,Nm,D], F_static [B,Ns,D], RPE₀',
           outputs: 'H_ego^(0) ∈ ℝ^[B, 1, D]  |  H_agents^(0) ∈ ℝ^[B, Na-1, D]',
-          formula: 'Attn(Q_i, K_j + ψ(RPE_{i→j}^0), V_j + ψ(RPE_{i→j}^0))',
-          desc: '原版 SIMPL 对称融合变压器（Symmetric Fusion Transformer）。利用 t=0 时刻所有实例间的距离、相对航向与双视角方位角 RPE₀ 进行对称注意力交互，建立初始时刻平移与旋转不变的全局上下文表征。'
+          formula: 'memory[t,s] = φ([edge(RPE₀[t,s]), node[s], node[t]])；以 node[t] 为 query 聚合 memory[t,:]',
+          desc: '复用上游四层 SIMPL 对称融合。每个场景按 [Actor, Map, Static] 拼接有效节点及 RPE₀；三类节点在 t=0 交互，融合后仅保留 Actor 节点用于解码。'
         },
 
         // --- Baseline Bypass Node ---
@@ -343,7 +357,7 @@
           inputs: 'H_agents^(0) ∈ ℝ^[B, Na-1, D] 及 t=0 相对运动状态',
           outputs: '关键交互周车特征 H_topM^(0) ∈ ℝ^[B, M, D] (M=8)',
           formula: 'Idx_M = TopM_min( ||p_j^0 - p_ego^0||_2 - α · v_rel )',
-          desc: '根据欧氏距离与相对接近速度筛选与自车交互最紧密的 M=8 个周边车辆，将后续逐步动态推演张量锁定在轻量级 [B, K, M, D]，确保 8GB 显存下高效训练与实时推理。'
+          desc: '静态路障已分流至 Stage 1 的 Static Encoder，H_agents^(0) 仅含非自车动态参与者。拟按距离与相对接近速度筛选至多 M=8 个目标，在 [B, K, M, D] 上做动态推演；静态障碍不进入 Top-M。'
         },
         {
           id: 'dynamic_rpe_loop',
@@ -659,6 +673,21 @@
         c.fillStyle = '#F97316';
         c.fill();
         c.restore();
+
+        // 车道边缘的橙白锥桶
+        for (const [cx, cy] of [[x + 87, y + h * 0.70], [x + 98, y + h * 0.54]]) {
+          c.fillStyle = '#C2410C';
+          c.fillRect(cx - 5, cy + 5, 10, 2);
+          c.beginPath();
+          c.moveTo(cx, cy - 6);
+          c.lineTo(cx + 4, cy + 5);
+          c.lineTo(cx - 4, cy + 5);
+          c.closePath();
+          c.fillStyle = '#F97316';
+          c.fill();
+          c.fillStyle = '#FFFFFF';
+          c.fillRect(cx - 2, cy, 4, 1.8);
+        }
 
         // 迷你红绿灯图标 (右上角)
         roundRectPath(c, x + w - 22, y + 8, 14, 30, 4);
@@ -1015,34 +1044,18 @@
         const isFull = mode === 'full';
         const isBaseline = mode === 'baseline';
 
-        // Stage 1 内部连线
-        // nuplan_input -> actor_encoder
-        drawArrowPath(c, [
-          { x: 141, y: 314 },
-          { x: 141, y: 342 }
-        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
-
-        // nuplan_input -> map_encoder
-        drawArrowPath(c, [
-          { x: 331, y: 314 },
-          { x: 331, y: 342 }
-        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
-
-        // actor_encoder -> sft_fusion
-        drawArrowPath(c, [
-          { x: 141, y: 454 },
-          { x: 141, y: 484 }
-        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
-
-        // map_encoder -> sft_fusion
-        drawArrowPath(c, [
-          { x: 331, y: 454 },
-          { x: 331, y: 484 }
-        ], { color: '#2563EB', width: 2.2, animate, phase: state.flowPhase, particleColor: '#3B82F6' });
+        // Stage 1：输入 → 三流编码器 → 对称融合
+        for (const [x, color, particleColor] of [
+          [104, '#2563EB', '#3B82F6'], [234, '#2563EB', '#3B82F6'], [364, '#B45309', '#F59E0B']
+        ]) {
+          const style = { color, width: 2.2, animate, phase: state.flowPhase, particleColor };
+          drawArrowPath(c, [{ x, y: 316 }, { x, y: 342 }], style);
+          drawArrowPath(c, [{ x, y: 456 }, { x, y: 484 }], style);
+        }
 
         // Stage 1 (SFT) -> Stage 2 (Proposal Head & Top-M Filter)
         drawArrowPath(c, [
-          { x: 418, y: 530 },
+          { x: 424, y: 530 },
           { x: 452, y: 530 },
           { x: 452, y: 215 },
           { x: 488, y: 215 }
@@ -1067,7 +1080,7 @@
 
         // Stage 1 (SFT) -> Stage 2 (Dynamic RPE Loop initial H^(0))
         drawArrowPath(c, [
-          { x: 418, y: 576 },
+          { x: 424, y: 576 },
           { x: 488, y: 576 }
         ], {
           color: '#EA580C', width: 2.4,
@@ -1166,8 +1179,8 @@
 
         // Baseline Bypass 连线: SFT -> Baseline Decoder -> iLQR Tracker
         drawArrowPath(c, [
-          { x: 236, y: 644 },
-          { x: 236, y: 739 },
+          { x: 234, y: 644 },
+          { x: 234, y: 739 },
           { x: 572, y: 739 }
         ], {
           color: '#475569', width: isBaseline ? 2.6 : 1.8,
@@ -1196,9 +1209,9 @@
         drawArrowPath(c, [
           { x: 1712, y: 644 },
           { x: 1712, y: 816 },
-          { x: 20, y: 816 },
-          { x: 20, y: 232 },
-          { x: 54, y: 232 }
+          { x: 16, y: 816 },
+          { x: 16, y: 232 },
+          { x: 44, y: 232 }
         ], {
           color: '#059669', width: 2.8,
           alpha: 1,
@@ -1276,46 +1289,39 @@
 
           c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('实例级局部坐标系 · 路由与红绿灯', rx, ty + 19);
+          c.fillText(node.subtitle, rx, ty + 19);
 
-          drawBadge(c, 'Actor: [B, Na, 20, Ca]', rx, ty + 34, '#EFF6FF', '#1D4ED8', '#BFDBFE', 10.5);
-          drawBadge(c, 'Map+Route+TL: [B, Nm, 10, Cm]', rx, ty + 62, '#ECFDF5', '#047857', '#A7F3D0', 10.5);
+          drawBadge(c, 'Actor [B,Na,20,15]', rx, ty + 34, '#EFF6FF', '#1D4ED8', '#BFDBFE', 10.5);
+          drawBadge(c, 'Static [B,Ns,6]', rx, ty + 60, '#FEF3C7', '#92400E', '#FDE68A', 10.5);
+          drawBadge(c, 'Map+TL [B,Nm,10,13]', rx, ty + 86, '#ECFDF5', '#047857', '#A7F3D0', 10.5);
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#64748B';
-          c.fillText('含过去2s轨迹、Route Mask及4维灯态', rx, ty + 102);
+          c.fillText('动态历史、当帧静态与地图分流', rx, ty + 122);
         }
 
-        else if (node.id === 'actor_encoder') {
-          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
+        else if (['actor_encoder', 'map_encoder', 'static_encoder'].includes(node.id)) {
+          const styles = {
+            actor_encoder: ['F_act:[B,Na,D]', '动态类 0 / 1 / 2 / 7'],
+            map_encoder: ['F_map:[B,Nm,D]', '应用 Route + TL'],
+            static_encoder: ['F_sta:[B,Ns,D]', '独立静态配额']
+          };
+          const [badge, note] = styles[node.id];
+          const isStatic = node.id === 'static_encoder';
+          c.font = '700 12px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#0F172A';
           c.fillText(node.title, tx, ty);
 
-          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
+          c.font = '500 10px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('1D-CNN 时序运动编码', tx, ty + 18);
+          c.fillText(node.subtitle, tx, ty + 19);
 
-          drawBadge(c, 'F_actor: [B, Na, D]', tx, ty + 36, '#EFF6FF', '#1E40AF', '#BFDBFE', 10.5);
+          drawBadge(c, badge, tx, ty + 36, isStatic ? '#FEF3C7' : '#EFF6FF',
+            isStatic ? '#92400E' : '#1E40AF', isStatic ? '#FDE68A' : '#BFDBFE', 9.5);
 
           c.font = '500 10px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#64748B';
-          c.fillText('自车与周车(含临停)统一编码', tx, ty + 74);
-        }
-
-        else if (node.id === 'map_encoder') {
-          c.font = '700 13px "Inter", "Noto Sans SC", sans-serif';
-          c.fillStyle = '#0F172A';
-          c.fillText(node.title, tx, ty);
-
-          c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
-          c.fillStyle = '#475569';
-          c.fillText('车道折线 + 语义规则编码', tx, ty + 18);
-
-          drawBadge(c, 'F_map: [B, Nm, D]', tx, ty + 36, '#EFF6FF', '#1E40AF', '#BFDBFE', 10.5);
-
-          c.font = '500 10px "Inter", "Noto Sans SC", sans-serif';
-          c.fillStyle = '#64748B';
-          c.fillText('编码拓扑方向与导航路由意图', tx, ty + 74);
+          c.fillText(note, tx, ty + 74);
         }
 
         else if (node.id === 'sft_fusion') {
@@ -1323,22 +1329,22 @@
           c.fillStyle = '#0F172A';
           c.fillText(node.title, tx, ty);
 
-          drawBadge(c, '原版 SFT 融合', node.x + node.w - 102, node.y + 10, '#DBEAFE', '#1E3A8A', null, 10);
+          drawBadge(c, '复用上游 SFT', node.x + node.w - 102, node.y + 10, '#DBEAFE', '#1E3A8A', null, 10);
 
           c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('基于 t=0 静态相对位姿 RPE₀ (Δd, Δθ, α) 的对称交互注意力', tx, ty + 20);
+          c.fillText('Actor / Map / Static 三类节点 + 相对位姿 RPE₀', tx, ty + 20);
 
           drawBadge(c, 'H_ego^(0) ∈ ℝ^[B, 1, D]', tx, ty + 38, '#EFF6FF', '#1D4ED8', '#93C5FD', 10.5);
           drawBadge(c, 'H_agents^(0) ∈ ℝ^[B, Na-1, D]', tx + 168, ty + 38, '#EFF6FF', '#1D4ED8', '#93C5FD', 10.5);
 
           c.font = '500 10.5px "JetBrains Mono", monospace';
           c.fillStyle = '#334155';
-          c.fillText('Attn(Q_i, K_j + ψ(RPE_{i→j}^0), V_j + ψ(RPE_{i→j}^0))', tx, ty + 78);
+          c.fillText('memory[t,s] = φ([edge[t,s], node[s], node[t]])', tx, ty + 78);
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#64748B';
-          c.fillText('建立初始时刻平移与旋转不变的全局场景上下文表征', tx, ty + 102);
+          c.fillText('三类节点共同融合，仅保留动态 Actor 供解码', tx, ty + 102);
         }
 
         else if (node.id === 'baseline_decoder') {
@@ -1693,6 +1699,7 @@
         const badge = document.getElementById('detail-stage-badge');
         const colorMap = {
           blue: 'bg-blue-100 text-blue-700',
+          amber: 'bg-amber-100 text-amber-800',
           orange: 'bg-orange-100 text-orange-800',
           purple: 'bg-purple-100 text-purple-800',
           emerald: 'bg-emerald-100 text-emerald-800',

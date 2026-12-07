@@ -7,7 +7,7 @@ from typing import Optional
 import numpy as np
 from shapely.geometry import LineString, Point, box
 
-from nuplan.common.actor_state.tracked_objects_types import TrackedObjectType
+from nuplan.common.actor_state.tracked_objects_types import AGENT_TYPES, STATIC_OBJECT_TYPES, TrackedObjectType
 from nuplan.common.maps.maps_datatypes import SemanticMapLayer, TrafficLightStatusType
 from nuplan.planning.simulation.observation.observation_type import DetectionsTracks
 from nuplan.planning.simulation.planner.abstract_planner import PlannerInitialization, PlannerInput
@@ -16,7 +16,15 @@ HISTORY_STEPS = 20
 HISTORY_STEP_US = 100_000
 MAX_SAMPLE_AGE_US = 50_000
 LANE_STEPS = 10
-ACTOR_TYPES = tuple(TrackedObjectType)
+# Explicit order keeps the one-hot channels stable; the devkit groups are sets.
+ACTOR_TYPES = (
+    TrackedObjectType.VEHICLE, TrackedObjectType.PEDESTRIAN, TrackedObjectType.BICYCLE, TrackedObjectType.EGO,
+)
+STATIC_TYPES = (
+    TrackedObjectType.TRAFFIC_CONE, TrackedObjectType.BARRIER,
+    TrackedObjectType.CZONE_SIGN, TrackedObjectType.GENERIC_OBJECT,
+)
+assert set(ACTOR_TYPES) == AGENT_TYPES and set(STATIC_TYPES) == STATIC_OBJECT_TYPES
 LIGHT_STATES = (
     TrafficLightStatusType.RED, TrafficLightStatusType.YELLOW,
     TrafficLightStatusType.GREEN, TrafficLightStatusType.UNKNOWN,
@@ -25,11 +33,13 @@ ACTOR_CHANNELS = (
     "dx", "dy", "vx", "vy", "heading_cos", "heading_sin", "length", "width",
     *(kind.name.lower() for kind in ACTOR_TYPES), "observed", "step_valid", "velocity_valid",
 )
+STATIC_CHANNELS = ("length", "width", *(kind.name.lower() for kind in STATIC_TYPES))
 LANE_CHANNELS = (
     "mid_x", "mid_y", "unit_dx", "unit_dy", "length", "lane", "lane_connector", "is_on_route",
     *(state.name.lower() for state in LIGHT_STATES), "light_valid",
 )
 _ACTOR_TYPE_FEATURES = np.eye(len(ACTOR_TYPES), dtype=np.float32)
+_STATIC_TYPE_FEATURES = np.eye(len(STATIC_TYPES), dtype=np.float32)
 _LIGHT_FEATURES = np.eye(len(LIGHT_STATES), dtype=np.float32)
 
 
@@ -39,14 +49,15 @@ class VectorizerConfig:
     lane_chunk_m: float = 30.0
     max_actors: int = 32
     max_lanes: int = 128
+    max_statics: int = 64
 
     def __post_init__(self):
         if not np.isfinite(self.radius_m) or self.radius_m <= 0:
             raise ValueError("radius_m must be positive and finite")
         if not np.isfinite(self.lane_chunk_m) or self.lane_chunk_m <= 0:
             raise ValueError("lane_chunk_m must be positive and finite")
-        if self.max_actors < 1 or self.max_lanes < 0:
-            raise ValueError("max_actors must include ego and max_lanes must be nonnegative")
+        if self.max_actors < 1 or self.max_lanes < 0 or self.max_statics < 0:
+            raise ValueError("max_actors must include ego; max_lanes and max_statics must be nonnegative")
 
 
 @dataclass(frozen=True)
@@ -64,6 +75,11 @@ class SceneFeatures:
     config: VectorizerConfig
     actor_ids: tuple[str, ...]
     lane_keys: tuple[tuple[str, str, int], ...]
+    statics: np.ndarray
+    static_mask: np.ndarray
+    static_centers: np.ndarray
+    static_directions: np.ndarray
+    static_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -104,7 +120,7 @@ def _tracked_samples(observation: DetectionsTracks, *, current: bool) -> dict:
         raise TypeError("SIMPL requires DetectionsTracks observations")
     samples = {}
     for obj in sorted(observation.tracked_objects, key=lambda obj: obj.token):
-        if obj.tracked_object_type == TrackedObjectType.EGO:
+        if obj.tracked_object_type == TrackedObjectType.EGO or obj.tracked_object_type not in ACTOR_TYPES:
             continue
         if obj.track_token is None and not current:
             continue
@@ -177,6 +193,35 @@ def _fill_actors(scene: SceneFeatures, planner_input: PlannerInput, config: Vect
         heading = anchor.heading - scene.origin[2]
         scene.actor_directions[index] = (np.cos(heading), np.sin(heading))
     return actor_ids
+
+
+def _fill_statics(scene: SceneFeatures, planner_input: PlannerInput, config: VectorizerConfig) -> tuple[str, ...]:
+    observation = planner_input.history.observations[-1]
+    if not isinstance(observation, DetectionsTracks):
+        raise TypeError("SIMPL requires DetectionsTracks observations")
+    detections = {}
+    for obj in sorted(observation.tracked_objects, key=lambda obj: obj.token):
+        if obj.tracked_object_type not in STATIC_TYPES:
+            continue
+        key = (obj.track_token is None, obj.track_token or obj.token)
+        pose = obj.center
+        if key not in detections and np.isfinite([pose.x, pose.y, pose.heading]).all():
+            detections[key] = (obj, pose)
+
+    distances = {key: np.linalg.norm(pose.array - scene.origin[:2]) for key, (_, pose) in detections.items()}
+    keys = sorted(
+        (key for key, distance in distances.items() if distance <= config.radius_m),
+        key=lambda key: (distances[key], key),
+    )[:config.max_statics]
+    for index, key in enumerate(keys):
+        obj, pose = detections[key]
+        dimensions = (value if np.isfinite(value) and value > 0 else 0.0 for value in (obj.box.length, obj.box.width))
+        scene.statics[index] = (*dimensions, *_STATIC_TYPE_FEATURES[STATIC_TYPES.index(obj.tracked_object_type)])
+        scene.static_mask[index] = True
+        scene.static_centers[index] = world_to_local(pose.array, scene.origin)
+        heading = pose.heading - scene.origin[2]
+        scene.static_directions[index] = (np.cos(heading), np.sin(heading))
+    return tuple(f"detection:{key[1]}" if key[0] else key[1] for key in keys)
 
 
 def _line_parts(geometry):
@@ -281,7 +326,13 @@ def scene_to_simpl(
         lane_directions=np.zeros((config.max_lanes, 2), dtype=np.float32),
         origin=np.array([pose.x, pose.y, pose.heading]), anchor_time_us=planner_input.iteration.time_us,
         config=config, actor_ids=(), lane_keys=(),
+        statics=np.zeros((config.max_statics, len(STATIC_CHANNELS)), dtype=np.float32),
+        static_mask=np.zeros(config.max_statics, dtype=bool),
+        static_centers=np.zeros((config.max_statics, 2), dtype=np.float32),
+        static_directions=np.zeros((config.max_statics, 2), dtype=np.float32),
+        static_ids=(),
     )
     actor_ids = _fill_actors(scene, planner_input, config)
+    static_ids = _fill_statics(scene, planner_input, config)
     lane_keys = _fill_lanes(scene, initialization, planner_input, config)
-    return replace(scene, actor_ids=actor_ids, lane_keys=lane_keys)
+    return replace(scene, actor_ids=actor_ids, static_ids=static_ids, lane_keys=lane_keys)

@@ -15,6 +15,7 @@ from nuplan.common.actor_state.ego_state import EgoState
 from nuplan.common.actor_state.oriented_box import OrientedBox
 from nuplan.common.actor_state.scene_object import SceneObjectMetadata
 from nuplan.common.actor_state.state_representation import StateSE2, StateVector2D, TimePoint
+from nuplan.common.actor_state.static_object import StaticObject
 from nuplan.common.actor_state.tracked_objects import TrackedObjects
 from nuplan.common.actor_state.tracked_objects_types import TrackedObjectType
 from nuplan.common.actor_state.vehicle_parameters import get_pacifica_parameters
@@ -63,7 +64,7 @@ def _memory_lane(lane_id, roadblock, points):
     return _MemoryLane(lane_id, roadblock, path)
 
 
-def _make_inputs(map_api, route, connector_id, ego_pose, agent_pose, *, steps=20, with_agent=True):
+def _make_inputs(map_api, route, connector_id, ego_pose, agent_pose, *, steps=20, with_agent=True, with_static: bool = False):
     ego_states, observations = [], []
     for step in range(-steps + 1, 1):
         time_us = _ANCHOR_US + step * 100_000
@@ -79,6 +80,21 @@ def _make_inputs(map_api, route, connector_id, ego_pose, agent_pose, *, steps=20
                 StateVector2D(2.0 * cos(pose.heading), 2.0 * sin(pose.heading)),
                 SceneObjectMetadata(time_us, f"detection{step:+03}", 1, "vehicle-1"),
             ))
+        if with_static and step == 0:
+            anchor = ego_states[-1].rear_axle
+            for index, (kind, longitudinal, lateral, length, width) in enumerate((
+                (TrackedObjectType.TRAFFIC_CONE, 5.0, 2.4, 0.35, 0.35),
+                (TrackedObjectType.BARRIER, 8.0, 2.8, 1.5, 0.4),
+            )):
+                pose = StateSE2(
+                    anchor.x + longitudinal * cos(anchor.heading) - lateral * sin(anchor.heading),
+                    anchor.y + longitudinal * sin(anchor.heading) + lateral * cos(anchor.heading),
+                    anchor.heading,
+                )
+                token = f"static-{index}"
+                objects.append(StaticObject(
+                    kind, OrientedBox(pose, length, width, 0.8), SceneObjectMetadata(time_us, token, index + 2, token),
+                ))
         observations.append(DetectionsTracks(TrackedObjects(objects)))
     initialization = PlannerInitialization(list(route), ego_pose(0), map_api)
     history = SimulationHistoryBuffer.initialize_from_list(steps, ego_states, observations, sample_interval=0.1)
@@ -86,7 +102,7 @@ def _make_inputs(map_api, route, connector_id, ego_pose, agent_pose, *, steps=20
     return initialization, PlannerInput(SimulationIteration(TimePoint(_ANCHOR_US), 0), history, lights)
 
 
-def memory_inputs(*, steps=20, with_agent=True, lane_count=2):
+def memory_inputs(*, steps=20, with_agent=True, lane_count=2, with_static: bool = False):
     lanes = {_LANE: [], _CONNECTOR: []}
     if lane_count >= 1:
         lanes[_CONNECTOR].append(_memory_lane("101", "route", [(1000, 2003), (1000, 2023)]))
@@ -95,6 +111,7 @@ def memory_inputs(*, steps=20, with_agent=True, lane_count=2):
     return _make_inputs(
         _MemoryMap(lanes), ["route"], "101", lambda t: StateSE2(1000, 2000 + t * 4, pi / 2),
         lambda t: StateSE2(994 + t * 2, 2012, 0), steps=steps, with_agent=with_agent,
+        with_static=with_static,
     )
 
 
@@ -141,6 +158,7 @@ def gpkg_inputs(map_root, map_version, map_name):
                 map_api, route, connector_id,
                 lambda t: _pose_on_line(ego_line, ego_progress + t * 4),
                 lambda t: _pose_on_line(crossing_line, crossing_line.length * 0.5 + t * 2),
+                with_static=True,
             )
     raise RuntimeError(f"No suitable signalized intersection found in {map_name}")
 
@@ -208,9 +226,12 @@ def run_smoke(initialization, planner_input, device, cache_dir, map_identity):
         cached = pack([load_feature_cache(path)])
         torch.testing.assert_close(cached["ACTORS"], batch["ACTORS"], rtol=0, atol=0)
         torch.testing.assert_close(cached["LANES"], batch["LANES"], rtol=0, atol=0)
+        torch.testing.assert_close(cached["STATICS"], batch["STATICS"], rtol=0, atol=0)
         print(f"cache={path}")
-    print(f"map={map_identity} connector={connector_id} actors={len(scene.actor_ids)} lanes={len(scene.lane_keys)}")
-    print(f"actors={scene.actors.shape}, lanes={scene.lanes.shape}, ego_xy={tuple(traj.shape)}, modes={tuple(prob.shape)}")
+    print(f"map={map_identity} connector={connector_id} actors={len(scene.actor_ids)} "
+          f"statics={len(scene.static_ids)} lanes={len(scene.lane_keys)}")
+    print(f"actors={scene.actors.shape}, statics={scene.statics.shape}, lanes={scene.lanes.shape}, "
+          f"ego_xy={tuple(traj.shape)}, modes={tuple(prob.shape)}")
     print(f"device={device} vectorization_ms={vectorization_ms:.2f} pack_ms={pack_ms:.2f} forward_mean_ms={forward_ms:.2f}")
     if peak is not None:
         print(f"cuda_peak_allocated_mib={peak:.2f}")
@@ -228,7 +249,7 @@ def main():
         inputs = gpkg_inputs(args.map_root, args.map_version, args.map_name)
         map_identity = f"{args.map_version}/{args.map_name}"
     else:
-        inputs = memory_inputs()
+        inputs = memory_inputs(with_static=True)
         map_identity = "memory-intersection/v1"
     run_smoke(*inputs, torch.device(args.device), args.cache_dir, map_identity)
 
