@@ -106,11 +106,65 @@ conda run -n nuplan12-sim --no-capture-output python -m nuplan.planning.script.r
 
 本机可从仓库根目录运行 `bash scripts/launch_nuboard_b0.sh` 回放已验收的 NR/R 配对；这不会启动新仿真。页面选择 **Scenarios → Settings → Query Scenario**；场景选择值见脚本提示和验收记录。
 
-## 4 适配连续轨迹
+## 4 连续轨迹与 SIMPL 闭环
 
-1. 从 `PlannerInitialization` 获取路由及 map API，从 `PlannerInput` 获取实际历史与当前灯态，完成后轴局部输入。
-2. 用专家参考轨迹先验证直行、转弯和停车三类坐标转换。返回带绝对时间的 `InterpolatedTrajectory`，验证跟踪时域、低速航向和微秒时间戳。
-3. 接入 SIMPL 自车头。训练阶段以专家事实轨迹为标签，闭环规划器使用候选。核对连续曲线较密采样与 T=8 个风险推演点的位置一致。
-4. 完成双闭环可重放后，再训练动作条件模型和安全门控。保存同一场景不同候选分支的树状日志，方便定位风险排序或跟踪误差。
+| 接口 | 输入 → 输出 | 约定 |
+| --- | --- | --- |
+| `model.ego_bezier_predictions()` | packed batch → 控制点 `[B,6,6,2]`、概率 `[B,6]` | 不改变旧 `ego_predictions()` 的 8 点接口；不使用上游辅助速度。 |
+| `trajectory.evaluate_quintic_bezier()` | 局部控制点、无量纲参数 `u` → 位置 / 速度 / 加速度 | `u=t/H`，按 `1/H`、`1/H²` 换算物理导数。 |
+| `trajectory.kinematics_from_local_waypoints()` | 等时距未来局部 XY → 密采样位置 / 速度 / 加速度 | 头部拼接局部零点，逐坐标 PCHIP 保留停车平段；可选初始速度受第一段单调性约束。 |
+| `trajectory.build_ego_interpolated_trajectory()` / `bezier_to_interpolated_trajectory()` | 真实当前 `EgoState` + 局部运动状态 / 单条 Bézier → `InterpolatedTrajectory` | 默认 4 s、0.1 s、41 点。首点原样保留；后续为世界系后轴姿态、对应时刻车体系速度和加速度、绝对微秒时间。速度及单步位移都低于阈值时保持上一航向。 |
+| `planner.NuPlanSimplPlanner` | `PlannerInitialization` + `PlannerInput` → `InterpolatedTrajectory` | B1 屏蔽路由/灯态，B2 仅屏蔽灯态，B3 原样；取概率 Top-1。可严格加载匹配三流架构的可信 checkpoint。预测非有限时沿当前车头按 2 m/s² 减速并记录诊断；不做碰撞检查。 |
 
-验收需留下两个模式的版本、控制器、场景、运行时间、原始指标和回放索引，以及三类接口测试的误差。 [实验设计](../../docs/论文方向与详细实验设计.md) · [记录模板](../../templates/实验记录模板.md)
+保留真实起点不代表模型曲线的 `P(0)`、切向与实际状态天然连续；此实现不筛查有限曲线的可行性，不应按安全规划器使用。未来参考状态的轮胎转角是占位零值，不是控制命令。nuPlan v1.2 LQR 根据轨迹姿态估计参考速度和曲率；车体系动力学字段用于满足状态契约，不替换控制器内部估计。
+
+从仓库根目录执行单测（若 devkit 未以 editable 安装，将本仓库的 `third_party/nuplan-devkit` 追加到 `PYTHONPATH`）：
+
+```bash
+unset PYTHONPATH NUPLAN_HYDRA_CONFIG_PATH
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD:$PWD/third_party/SIMPL"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=1
+conda run -n nuplan12-sim --no-capture-output python -m pytest -q -s -p no:cacheprovider \
+  experiments/nuplan_simpl/test_vectorizer.py experiments/nuplan_simpl/test_trajectory.py
+```
+
+### mini 同场景 NR/R 冒烟
+
+在仓库根目录用 Bash 执行。复用 B0 的 mini 场景和 SSD 地图软链视图，只读取 T7 数据。**重跑请使用新的 UID 后缀**，不要覆盖已有产物。
+
+```bash
+(
+  set -euo pipefail
+  source "$HOME/nuplan/nuplan12-sim.env"
+  unset PYTHONPATH NUPLAN_HYDRA_CONFIG_PATH
+  export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 NUPLAN_DATA_STORE=local
+  export PYTHONPATH="$PWD:$PWD/third_party/SIMPL"
+  export NUPLAN_MAPS_ROOT="$NUPLAN_EXP_ROOT/exp/nuboard_b0_maps"
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=1
+  PAIR_DB_FILE="$NUPLAN_DATA_ROOT/nuplan-v1.1/splits/mini/2021.05.12.22.00.38_veh-35_01008_01518.db"
+  PAIR_SCENARIO_TOKEN=69e109f6e2a85ab4
+  PAIR_SCENARIO_TYPE=starting_straight_traffic_light_intersection_traversal
+  test -r "$PAIR_DB_FILE"
+  test -r "$NUPLAN_MAPS_ROOT/nuplan-maps-v1.0.json"
+
+  for mode in NR R; do
+    case "$mode" in
+      NR) job=closed_loop_nonreactive_agents ;;
+      R)  job=closed_loop_reactive_agents ;;
+    esac
+    uid="20261208_smoke_simpl_untrained_B1_${mode}_s0_01"
+    test ! -e "$NUPLAN_EXP_ROOT/exp/simulation/$job/$uid" || { echo "UID 已存在：$uid" >&2; exit 1; }
+    conda run -n nuplan12-sim --no-capture-output python -m nuplan.planning.script.run_simulation \
+      "+simulation=$job" \
+      'hydra.searchpath=[pkg://nuplan.planning.script.config.common,pkg://nuplan.planning.script.experiments,pkg://experiments.nuplan_simpl.config]' \
+      planner=nuplan_simpl_planner scenario_builder=nuplan_mini \
+      "scenario_builder.db_files=['$PAIR_DB_FILE']" scenario_filter=all_scenarios \
+      "scenario_filter.scenario_tokens=['$PAIR_SCENARIO_TOKEN']" \
+      "scenario_filter.scenario_types=['$PAIR_SCENARIO_TYPE']" \
+      worker=sequential gpu=false seed=0 exit_on_failure=true "experiment_uid=$uid"
+  done
+)
+```
+
+检查每组 `runner_report.parquet` 的单场成功行、`aggregator_metric/*.parquet` 的官方分项及总分，以及 `*.nuboard` 与对应 `simulation_log/` 下的 `*.msgpack.xz`。默认 `checkpoint_path: null`，即随机未训练权重；冒烟只验证接口、仿真、评分与回放产物链路，不证明安全性或规划能力。实测结果见 [LQR 轨迹桥接与 Planner 冒烟验收](../../docs/20261208/LQR轨迹桥接与Planner冒烟验收.md)。

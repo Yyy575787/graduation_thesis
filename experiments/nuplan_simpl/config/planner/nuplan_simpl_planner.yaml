@@ -1,0 +1,10 @@
+nuplan_simpl_planner:
+  _target_: experiments.nuplan_simpl.planner.NuPlanSimplPlanner
+  _convert_: 'all'
+  checkpoint_path: null
+  ablation_mode: 'B1'
+  device: 'cpu'
+  horizon_s: 4.0
+  step_interval_s: 0.1
+  min_heading_speed_mps: 0.2
+  seed: 0

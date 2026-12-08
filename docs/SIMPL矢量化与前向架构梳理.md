@@ -1,21 +1,24 @@
 # SIMPL 矢量化与前向架构梳理
 
-这份文档梳理 `experiments/nuplan_simpl/` 与上游 `third_party/SIMPL/` 的现有代码结构，帮你快速看清：**一帧 nuPlan 仿真数据是怎么变成张量喂进 SIMPL 网络的，以及下一步写训练脚本和闭环规划器时怎么无缝对接。**
+这份文档梳理 `experiments/nuplan_simpl/` 与上游 `third_party/SIMPL/` 的现有代码结构，帮你快速看清：**一帧 nuPlan 仿真数据是怎么变成张量喂进 SIMPL 网络的，以及自车五次 Bézier 候选如何接入 nuPlan 闭环。**
 
-- **当前已完成**：单帧场景矢量化分成动态 Actor 历史、Map（含路由与灯态）和 Static（当帧障碍）三流 → NPZ v2 特征缓存 → 去 Padding 打包与静态相对位姿编码（RPE）→ `NuPlanSimpl` 三流融合，动态 Actor 解码，自车提取 6 条 XY 候选与概率。
-- **下一步待开发**：离线提取未来 4s 真值标签（GT）、训练损失函数、轨迹选优及封装 `InterpolatedTrajectory` 接入 LQR 闭环跟踪。
+- **当前已完成**：单帧场景矢量化分成动态 Actor 历史、Map（含路由与灯态）和 Static（当帧障碍）三流 → NPZ v2 特征缓存 → 去 Padding 打包与静态相对位姿编码（RPE）→ `NuPlanSimpl` 三流融合，动态 Actor 解码，自车提取 6 条 Bézier 候选与概率 → Top-1 选轨 → `InterpolatedTrajectory` → 官方 LQR 闭环。在线推理前可应用 B1/B2/B3 掩码。
+- **下一步待开发**：离线提取未来 4 s 真值标签（GT）、训练损失与权重训练。当前 Top-1 与非有限回退仅用于基线接入，不含可行性检查、风险重排或安全门控。验证边界见 [LQR 轨迹桥接与 Planner 冒烟验收](20261208/LQR轨迹桥接与Planner冒烟验收.md)。
 
 ---
 
 ## 1. 模块分工与端到端数据流
 
-**一句话概览**：`vectorizer.py` 把一个 nuPlan tick 转为三组**定长 NumPy 数组**；`cache.py` 可选落盘；`model.py` 去掉无效实例，用本地子类 `NuPlanSimpl` 复用上游编码、SFT 和解码模块。
+**一句话概览**：`vectorizer.py` 把一个 nuPlan tick 转为三组**定长 NumPy 数组**；`cache.py` 可选落盘；`model.py` 去掉无效实例，用本地子类 `NuPlanSimpl` 复用上游编码、SFT 和解码模块；`planner.py` 选轨后由 `trajectory.py` 封装成控制器参考。
 
 | 文件 | 核心函数 / 类 | 作用说明 |
 | :--- | :--- | :--- |
 | [vectorizer.py](../experiments/nuplan_simpl/vectorizer.py) | `scene_to_simpl()`、`SceneFeatures`、`_fill_actors()` / `_fill_lanes()` / `_fill_statics()` | 以当前自车后轴为场景原点，分别提取动态历史、车道/路由/灯态和当帧静态障碍，输出定长特征。 |
 | [cache.py](../experiments/nuplan_simpl/cache.py) | `save_feature_cache()`、`load_feature_cache()` | 对三流特征及场景元数据做内容寻址，保存/读取压缩 NPZ v2。 |
-| [model.py](../experiments/nuplan_simpl/model.py) | `pack()`、`scene_rpe()`、`StaticNet`、`NuPlanSimpl`、`build_model()`、`ego_predictions()` | 剔除 Padding 行，计算逐场景相对位姿矩阵；三流编码与融合，只对动态 Actor 节点做未来解码。 |
+| [model.py](../experiments/nuplan_simpl/model.py) | `pack()`、`scene_rpe()`、`StaticNet`、`NuPlanSimpl`、`build_model()`、`ego_predictions()`、`ego_bezier_predictions()`、`apply_lane_ablation()` | 剔除 Padding 行，计算逐场景相对位姿矩阵；三流编码与融合，只对动态 Actor 节点做未来解码。 |
+| [trajectory.py](../experiments/nuplan_simpl/trajectory.py) | `evaluate_quintic_bezier()`、`kinematics_from_local_waypoints()`、`build_ego_interpolated_trajectory()` | 按物理时间采样，生成世界系后轴姿态、车体系运动状态和绝对微秒时间戳；包含停车回退构造。 |
+| [planner.py](../experiments/nuplan_simpl/planner.py) | `NuPlanSimplPlanner` | 实现 nuPlan `AbstractPlanner`；按 B1/B2/B3 掩码推理，选概率 Top-1，预测非有限时回退；通过独立 [Hydra 配置](../experiments/nuplan_simpl/config/planner/nuplan_simpl_planner.yaml) 接入。 |
+| [test_trajectory.py](../experiments/nuplan_simpl/test_trajectory.py) | 各 `test_*` 单测用例 | 验证导数、坐标与时间契约、滚动 LQR 闭环、消融、checkpoint、非有限回退和 Hydra 实例化。 |
 | [smoke.py](../experiments/nuplan_simpl/smoke.py) | `memory_inputs()`、`gpkg_inputs()`、`run_smoke()` | 用内存合成路口或本地真实地图做前向连通性、耗时与缓存读写冒烟检查。 |
 | [test_vectorizer.py](../experiments/nuplan_simpl/test_vectorizer.py) | 各 `test_*` 单测用例 | 验证坐标、遮挡、路由/灯态、RPE、空和单实例；验证动静配额隔离、融合输出响应、缓存往返与拒绝旧 schema。 |
 | [simpl.py](../third_party/SIMPL/simpl/simpl.py) | `ActorNet`、`LaneNet`、`FusionNet`、`MLPDecoder`、`Simpl` | 上游 SIMPL 核心网络：双流特征提取 → 4 层对称注意力融合 → 6 模态五次 Bézier 曲线解码。 |
@@ -30,10 +33,16 @@ flowchart TD
     E["NuPlanSimpl.forward()<br/>ActorNet [Na,128] + LaneNet [Nl,128] + StaticNet [Ns,128]<br/>复用 FusionNet 投影及四层 SFT；按 Actor / Lane / Static 融合<br/>切片动态 Actor → MLPDecoder：每场景 [a_b,6,8,2] 与 [a_b,6]"]
     F["Simpl.post_process() / ego_predictions()<br/>取出每场景第 0 号实例（自车）：traj_pred [B, 6, 8, 2]，prob_pred [B, 6]"]
 
+    O["NuPlanSimplPlanner: 从控制点和概率选 Top-1"]
+    T["trajectory.py: 0.1 s 物理时间网格<br/>真实当前锚点 + 40 个未来世界系后轴状态"]
+    L["InterpolatedTrajectory → nuPlan LQRTracker"]
+
     A --> B
     B -->|离线训练缓存| C --> D
     B -->|在线闭环直连| D
-    D --> P --> E --> F
+    D -->|在线先消融，再推理| P --> E
+    E --> F
+    E --> O --> T --> L
 ```
 
 > **符号约定**：`B` 为 batch 场景数；第 `b` 个场景有 `a_b` 个动态 Actor（含自车）、`l_b` 个车道块和 `s_b` 个静态障碍物，节点总数 `N_b = a_b + l_b + s_b`。整个 batch 的各流有效数为 `N_a = Σ a_b`、`N_l = Σ l_b`、`N_s = Σ s_b`。
@@ -171,9 +180,9 @@ RPE 和 SFT 的点对张量随有效节点数平方增长。默认满配额时�
 
 ---
 
-## 6. 下一步写训练与闭环代码时的 5 个关键注意点
+## 6. 训练与闭环的 5 个接口约定
 
-在动手写 GT 标签提取、Loss 和 `AbstractPlanner` 之前，有 5 个上游 `SIMPL` 的细节需要提前对齐，避免踩隐蔽 Bug：
+以下区分上游现状、本地 Planner 已实现的适配和训练阶段待对齐的事项。
 
 ### 注意点 1：Bézier 默认 8 个采样点的时间轴对齐
 - **上游现状**：`MLPDecoder` 生成采样矩阵时写的是 `ts = np.linspace(0.0, 1.0, 8, endpoint=True)`，即无量纲参数为 `[0, 1/7, 2/7, ..., 1]`（**第 0 个点对应 `t=0` 当前时刻，间隔是 `4.0/7 ≈ 0.571s`，而不是 `[0.5s, 1.0s, ..., 4.0s]`！**）。
@@ -196,6 +205,8 @@ RPE 和 SFT 的点对张量随有效节点数平方增长。默认满配额时�
 
 ### 注意点 5：封装 `InterpolatedTrajectory` 接入 LQR 闭环的顺序
 nuPlan 的 `LQRTracker` 需要一条**带绝对微秒时间戳、包含当前帧真实起点、且带航向角与车体系速度**的世界系后轴轨迹：
-1. 选出最优候选曲线，在 `0.1s`（或 `0.5s`）网格上采样自车局部系位置 `(x, y)` 与切向导数 `(vx, vy)`；
+1. 选出最高概率候选曲线，在默认 `0.1s` 网格上采样自车局部系位置 `(x, y)` 与切向导数 `(vx, vy)`；
 2. 用 `local_to_world` 把位置转回世界系后轴坐标；运动平稳时用曲线切线 `atan2(dy, dx) + origin[2]` 恢复世界航向角，低速/停车时保持上一有效航向防止抖动；
 3. 第 0 个点直接放 `planner_input.history.ego_states[-1]`（当前真实自车状态，时间 `anchor_time_us`），后续点按 `anchor_time_us + t_offset_us` 构造 `EgoState.build_from_rear_axle(...)`，最后包进 `InterpolatedTrajectory` 返回即可。
+
+这里的 41 点指默认轨迹输出（含真实首帧）。预测非有限只走约定的直线减速参考；有限预测即使起点不连续或不可行也不会被该规则拦截。闭环冒烟不能替代训练、可行性约束或安全验收。

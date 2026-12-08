@@ -173,3 +173,25 @@ def ego_predictions(model: Simpl, features: dict) -> tuple[torch.Tensor, torch.T
     """Return ego-local XY samples and mode probabilities for each packed scene."""
     predictions = model.post_process(model(model.pre_process(features)))
     return predictions["traj_pred"], predictions["prob_pred"]
+
+
+def apply_lane_ablation(batch: dict, mode: str = "B3") -> dict:
+    """Mask lane semantics after packing, preserving geometry, RPE and the source batch."""
+    if mode not in ("B1", "B2", "B3"):
+        raise ValueError(f"Unsupported ablation_mode: {mode}")
+
+    lanes = batch["LANES"].clone()
+    if mode == "B1":
+        lanes[..., LANE_CHANNELS.index("is_on_route"):] = 0.0
+    elif mode == "B2":
+        lanes[..., LANE_CHANNELS.index("red"):] = 0.0
+    return {**batch, "LANES": lanes}
+
+
+def ego_bezier_predictions(model: Simpl, features: dict) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return raw ego Bézier control points [B, K, 6, 2] and probabilities [B, K]."""
+    if getattr(model.pred_net, "param_out", None) != "bezier":
+        raise ValueError("ego_bezier_predictions requires a Bézier decoder")
+
+    res_cls, _, res_aux = model(model.pre_process(features))
+    return torch.stack([aux[1][0] for aux in res_aux]), torch.stack([cls[0] for cls in res_cls])
