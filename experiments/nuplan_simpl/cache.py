@@ -58,20 +58,24 @@ def save_feature_cache(directory: Path, scene: SceneFeatures, *, map_identity: s
     return destination
 
 
+def _decode_feature_archive(archive, metadata, path: Path) -> SceneFeatures:
+    if (
+        metadata["schema_version"] != SCHEMA_VERSION
+        or tuple(metadata["actor_channels"]) != ACTOR_CHANNELS
+        or tuple(metadata["lane_channels"]) != LANE_CHANNELS
+        or tuple(metadata.get("static_channels", ())) != STATIC_CHANNELS
+    ):
+        raise ValueError(f"Unsupported feature schema in {path}")
+    return SceneFeatures(
+        **{name: archive[name] for name in _ARRAY_FIELDS},
+        anchor_time_us=metadata["anchor_time_us"], actor_ids=tuple(metadata["actor_ids"]),
+        static_ids=tuple(metadata["static_ids"]),
+        lane_keys=tuple(tuple(key) for key in metadata["lane_keys"]),
+        config=VectorizerConfig(**metadata["config"]),
+    )
+
+
 def load_feature_cache(path: Path) -> SceneFeatures:
     with np.load(path, allow_pickle=False) as archive:
         metadata = json.loads(str(archive["metadata"].item()))
-        if (
-            metadata["schema_version"] != SCHEMA_VERSION
-            or tuple(metadata["actor_channels"]) != ACTOR_CHANNELS
-            or tuple(metadata["lane_channels"]) != LANE_CHANNELS
-            or tuple(metadata.get("static_channels", ())) != STATIC_CHANNELS
-        ):
-            raise ValueError(f"Unsupported feature schema in {path}")
-        return SceneFeatures(
-            **{name: archive[name] for name in _ARRAY_FIELDS},
-            anchor_time_us=metadata["anchor_time_us"], actor_ids=tuple(metadata["actor_ids"]),
-            static_ids=tuple(metadata["static_ids"]),
-            lane_keys=tuple(tuple(key) for key in metadata["lane_keys"]),
-            config=VectorizerConfig(**metadata["config"]),
-        )
+        return _decode_feature_archive(archive, metadata, path)

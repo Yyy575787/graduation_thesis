@@ -45,6 +45,7 @@ class NuPlanSimplPlanner(AbstractPlanner):
         self.fallback_count = 0
         self.last_fallback_reason = None
         self.last_selected_mode = None
+        self.mode_top1_hist = []
 
     def name(self) -> str:
         return f"NuPlanSimplPlanner_{self._ablation_mode}"
@@ -72,6 +73,7 @@ class NuPlanSimplPlanner(AbstractPlanner):
         self.fallback_count = 0
         self.last_fallback_reason = None
         self.last_selected_mode = None
+        self.mode_top1_hist = [0] * model.pred_net.num_modes
 
     def compute_planner_trajectory(self, current_input: PlannerInput) -> AbstractTrajectory:
         if self._initialization is None or self._model is None:
@@ -100,5 +102,6 @@ class NuPlanSimplPlanner(AbstractPlanner):
             min_heading_speed_mps=self._min_heading_speed_mps,
         )
         self.last_selected_mode = best_mode
+        self.mode_top1_hist[best_mode] += 1
         self.last_fallback_reason = None
         return trajectory

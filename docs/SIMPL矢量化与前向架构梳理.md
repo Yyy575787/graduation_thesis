@@ -3,7 +3,8 @@
 这份文档梳理 `experiments/nuplan_simpl/` 与上游 `third_party/SIMPL/` 的现有代码结构，帮你快速看清：**一帧 nuPlan 仿真数据是怎么变成张量喂进 SIMPL 网络的，以及自车五次 Bézier 候选如何接入 nuPlan 闭环。**
 
 - **当前已完成**：单帧场景矢量化分成动态 Actor 历史、Map（含路由与灯态）和 Static（当帧障碍）三流 → NPZ v2 特征缓存 → 去 Padding 打包与静态相对位姿编码（RPE）→ `NuPlanSimpl` 三流融合，动态 Actor 解码，自车提取 6 条 Bézier 候选与概率 → Top-1 选轨 → `InterpolatedTrajectory` → 官方 LQR 闭环。在线推理前可应用 B1/B2/B3 掩码。
-- **下一步待开发**：离线提取未来 4 s 真值标签（GT）、训练损失与权重训练。当前 Top-1 与非有限回退仅用于基线接入，不含可行性检查、风险重排或安全门控。验证边界见 [LQR 轨迹桥接与 Planner 冒烟验收](20261208/LQR轨迹桥接与Planner冒烟验收.md)。
+- **监督训练链路**：`dataset.py` 对 mini 日志分层隔离，复用在线矢量化，另存未来 0.5–4.0 s 自车后轴 GT；`loss.py` 对五次 Bézier 在精确物理时间栅格做 FP32 WTA 监督；`train.py` 在训练和验证侧应用相同消融并导出 CPU checkpoint。GT 不传入模型。运行结果见 [mini B1 验收](20261208/mini_B1训练与双闭环失效诊断验收.md)。
+- **验证边界**：当前 Top-1 与非有限回退仅用于基线接入，不含可行性检查、风险重排或安全门控。在线桥接见 [LQR 轨迹桥接与 Planner 冒烟验收](20261208/LQR轨迹桥接与Planner冒烟验收.md)。
 
 ---
 
@@ -15,9 +16,12 @@
 | :--- | :--- | :--- |
 | [vectorizer.py](../experiments/nuplan_simpl/vectorizer.py) | `scene_to_simpl()`、`SceneFeatures`、`_fill_actors()` / `_fill_lanes()` / `_fill_statics()` | 以当前自车后轴为场景原点，分别提取动态历史、车道/路由/灯态和当帧静态障碍，输出定长特征。 |
 | [cache.py](../experiments/nuplan_simpl/cache.py) | `save_feature_cache()`、`load_feature_cache()` | 对三流特征及场景元数据做内容寻址，保存/读取压缩 NPZ v2。 |
+| [dataset.py](../experiments/nuplan_simpl/dataset.py) | `stratified_split()`、`future_ego_gt()`、`MiniSimplDataset`、`collate_simpl_samples()` | 只读 mini DB、按日志窗隔离、提取三流特征和独立未来 GT；训练缓存单次打开，预算模式按库比例等距抽样；特征打包复用 `pack()`。 |
+| [loss.py](../experiments/nuplan_simpl/loss.py) | `evaluate_quintic_bezier_torch()`、`compute_ego_proposal_loss()`、`compute_proposal_metrics()` | FP32 位置与物理切向、ADE 选胜者、起点与周期航向监督、门控 NLL + detach 的超额 ADE 期望；统计 oracle/Top-1 与多模态健康度。 |
+| [train.py](../experiments/nuplan_simpl/train.py) | `train()`、`evaluate()` | 预算模式覆盖所有非空 log；快验选 best 后在全量 dev 重评；每步应用消融、Warmup + 余弦调度；可仅加快两个末层 Linear；训练与验证共用 WTA 权重。 |
 | [model.py](../experiments/nuplan_simpl/model.py) | `pack()`、`scene_rpe()`、`StaticNet`、`NuPlanSimpl`、`build_model()`、`ego_predictions()`、`ego_bezier_predictions()`、`apply_lane_ablation()` | 剔除 Padding 行，计算逐场景相对位姿矩阵；三流编码与融合，只对动态 Actor 节点做未来解码。 |
 | [trajectory.py](../experiments/nuplan_simpl/trajectory.py) | `evaluate_quintic_bezier()`、`kinematics_from_local_waypoints()`、`build_ego_interpolated_trajectory()` | 按物理时间采样，生成世界系后轴姿态、车体系运动状态和绝对微秒时间戳；包含停车回退构造。 |
-| [planner.py](../experiments/nuplan_simpl/planner.py) | `NuPlanSimplPlanner` | 实现 nuPlan `AbstractPlanner`；按 B1/B2/B3 掩码推理，选概率 Top-1，预测非有限时回退；通过独立 [Hydra 配置](../experiments/nuplan_simpl/config/planner/nuplan_simpl_planner.yaml) 接入。 |
+| [planner.py](../experiments/nuplan_simpl/planner.py) | `NuPlanSimplPlanner` | 实现 nuPlan `AbstractPlanner`；按 B1/B2/B3 掩码推理，选概率 Top-1，预测非有限时回退；只读记录 Top-1 模态频数；通过独立 [Hydra 配置](../experiments/nuplan_simpl/config/planner/nuplan_simpl_planner.yaml) 接入。 |
 | [test_trajectory.py](../experiments/nuplan_simpl/test_trajectory.py) | 各 `test_*` 单测用例 | 验证导数、坐标与时间契约、滚动 LQR 闭环、消融、checkpoint、非有限回退和 Hydra 实例化。 |
 | [smoke.py](../experiments/nuplan_simpl/smoke.py) | `memory_inputs()`、`gpkg_inputs()`、`run_smoke()` | 用内存合成路口或本地真实地图做前向连通性、耗时与缓存读写冒烟检查。 |
 | [test_vectorizer.py](../experiments/nuplan_simpl/test_vectorizer.py) | 各 `test_*` 单测用例 | 验证坐标、遮挡、路由/灯态、RPE、空和单实例；验证动静配额隔离、融合输出响应、缓存往返与拒绝旧 schema。 |
@@ -182,7 +186,7 @@ RPE 和 SFT 的点对张量随有效节点数平方增长。默认满配额时�
 
 ## 6. 训练与闭环的 5 个接口约定
 
-以下区分上游现状、本地 Planner 已实现的适配和训练阶段待对齐的事项。
+以下区分上游默认设置与本地训练及 Planner 已实现的物理时间适配。
 
 ### 注意点 1：Bézier 默认 8 个采样点的时间轴对齐
 - **上游现状**：`MLPDecoder` 生成采样矩阵时写的是 `ts = np.linspace(0.0, 1.0, 8, endpoint=True)`，即无量纲参数为 `[0, 1/7, 2/7, ..., 1]`（**第 0 个点对应 `t=0` 当前时刻，间隔是 `4.0/7 ≈ 0.571s`，而不是 `[0.5s, 1.0s, ..., 4.0s]`！**）。

@@ -225,12 +225,15 @@ def test_planner_ablation_checkpoint_and_fallback(tmp_path):
             np.testing.assert_array_equal(_linear_states(reloaded.compute_planner_trajectory(planner_input)),
                                           _linear_states(expected))
             assert reloaded.last_selected_mode == source.last_selected_mode
+            assert sum(reloaded.mode_top1_hist) == 1
+            assert reloaded.mode_top1_hist[reloaded.last_selected_mode] == 1
 
         with torch.no_grad():
             reloaded._model.pred_net.reg[-1].weight.fill_(float("nan"))
         fallback = reloaded.compute_planner_trajectory(planner_input)
         assert reloaded.last_fallback_reason == "non_finite_prediction"
         assert reloaded.fallback_count == 1 and reloaded.last_selected_mode is None
+        assert sum(reloaded.mode_top1_hist) == 1
         states = fallback.get_sampled_trajectory()
         speed = [state.dynamic_car_state.rear_axle_velocity_2d.x for state in states]
         np.testing.assert_allclose(speed, np.maximum(0.0, 4.0 - 2.0 * np.arange(41) / 10), atol=1e-12)
