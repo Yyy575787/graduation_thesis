@@ -43,16 +43,13 @@ python -m experiments.nuplan_simpl.smoke \
 
 ## 1 准备版本和数据
 
-在 Ubuntu 或 WSL2 的独立 Miniconda 环境准备开发工具。数据盘准备 nuPlan v1.1 mini 的 SQLite 日志与地图。结构化试验的 `nuplan_mini` 配置关闭相机数据读取。目录中 `nuplan-v1.1/splits/mini` 置于 `NUPLAN_DATA_ROOT` 下，地图位置赋给 `NUPLAN_MAPS_ROOT`，产物位置赋给 `NUPLAN_EXP_ROOT`。先用一份文件实测下载、读取和解压占用，确认地图版本和可读权限。 [数据目录](https://nuplan-devkit.readthedocs.io/en/latest/dataset_setup.html) · [锁定版本](../../third_party/README.md)
+在 Ubuntu 或 WSL2 的独立 Miniconda 环境准备开发工具。数据盘准备 nuPlan v1.1 mini 的 SQLite 日志与地图。结构化试验的 `nuplan_mini` 配置关闭相机数据读取。目录中 `nuplan-v1.1/splits/mini` 置于 `NUPLAN_DATA_ROOT` 下，地图位置赋给 `NUPLAN_MAPS_ROOT`，产物位置赋给 `NUPLAN_EXP_ROOT`。复用本机 T7 上的既有数据，先核对挂载、地图版本与可读权限，无需新增下载。 [数据目录](https://nuplan-devkit.readthedocs.io/en/latest/dataset_setup.html) · [锁定版本](../../third_party/README.md)
 
-| 路径 | 用途与交接 |
-| --- | --- |
-| 本机 mini | 接口单测、单批过拟合、LQR 误差、B1–B6 最小双闭环和 nuBoard 调试；不出正式分数 |
-| T7 Val/Test + 云服务器 | Val/Test 仅准备结构化 DB，当前未下载；云端从 train 建缓存并训练，在 Val14 验证和消融，冻结后并发跑 Test14-hard / Test14-random 的 CLS-NR / CLS-R。回传产物按 SHA256 验收后用 T7 DB 离线回放 |
+本毕设的正式训练与留出闭环均在本机运行。沿用 `nuplan_simpl_mini_v2` 监督缓存清单：51 个训练分配日志（50 个非空，19,616 帧），13 个留出开发日志（5,512 帧）。该 dev 也用于快验选权重，不是独立盲测集。正式闭环使用 `scenario_builder=nuplan_mini` 和显式留出 `db_files`，五组在同一冻结的 12 个场景运行两种闭环；S1/S2/S3 是已使用的开发锚点。
 
 <a id="standard-builder-paths"></a>
 
-标准训评的 Hydra 覆盖项（仅配置约定，不是完整启动命令）：
+标准数据集的 Hydra 覆盖语法（接口备查，非本毕设必跑步骤，也不是完整启动命令）：
 
 | 划分 | `scenario_builder` | `scenario_builder.data_root` |
 | --- | --- | --- |
@@ -62,7 +59,7 @@ python -m experiments.nuplan_simpl.smoke \
 
 同时显式传 `scenario_builder.db_files` 为冻结 manifest 解析出的现机绝对路径列表。只传该列表不会切换 builder，devkit 默认仍为 `nuplan_mini`；标准 builder 自带的旧目录也不会指向上述 `splits/`。启动前核对解析后的 builder、`data_root`、`db_files`、地图根、场景映射及筛选配置。
 
-[标准训评协议](../../docs/论文方向与详细实验设计.md#实验条件与数据划分) · [T7 扩容与回放](../../docs/20261204/T7硬盘数据架构.md#val-test-expansion)
+[本毕设数据与评测协议](../../docs/论文方向与详细实验设计.md#实验条件与数据划分) · [历史 T7 扩容参考](../../docs/20261204/T7硬盘数据架构.md#val-test-expansion)
 
 本机使用 T7 时，插好并挂载后在运行终端执行 `source "$HOME/nuplan/nuplan12-sim.env"`。若加载失败，先检查挂载和数据目录；其他机器按实际位置设置上述变量。见 [T7 硬盘数据架构](../../docs/20261204/T7硬盘数据架构.md)。
 
@@ -242,4 +239,6 @@ conda run -n nuplan12-sim --no-capture-output python -m experiments.nuplan_simpl
 
 `simulate` 对每个冻结的 (log, type, token) 分别用 Hydra `planner=nuplan_simpl_planner` 启动官方 NR/R，显式传入 `planner.nuplan_simpl_planner.checkpoint_path`、B1 与 CPU，只加载可信本地权重。汇总读取逐场官方 parquet 与仿真日志中的实际后轴折线距离、回退次数和 Top-1 模态计数（不含回退 tick）；计数不参与选轨。零回退不是安全通过，红灯停止线候选为几何诊断而非官方闯灯判定。
 
-[本轮验收与诊断报告](../../docs/20261208/mini_B1训练与双闭环失效诊断验收.md)
+[历史 mini-B1 验收与诊断报告](../../docs/20261208/mini_B1训练与双闭环失效诊断验收.md)
+
+上文 `--ablation-mode B1` 训练对应已归档的 G1（SIMPL-Raw）。后续 G2（SIMPL-Plan）直接复用 `$NUPLAN_EXP_ROOT/cache/nuplan_simpl_mini_v2`，训练只切换至 `--ablation-mode B3` 并指定新输出目录，保持 G1 对照预算。闭环使用新仿真 UID，从第 4 节 Hydra Planner 入口显式传入对应 B3 权重与 `planner.nuplan_simpl_planner.ablation_mode=B3`。上方历史 `diagnose simulate` 专用于 B1，不用于 G2。

@@ -2,6 +2,8 @@
 
 这份文档梳理 `experiments/nuplan_simpl/` 与上游 `third_party/SIMPL/` 的现有代码结构，帮你快速看清：**一帧 nuPlan 仿真数据是怎么变成张量喂进 SIMPL 网络的，以及自车五次 Bézier 候选如何接入 nuPlan 闭环。**
 
+**分组口径。** `ablation_mode in ("B1", "B2", "B3")` 是代码中的车道通道掩码。G1 对应已验收的 B1；G2 使用 B3，G3/G4 共享冻结的 G2 及 B3 输入。G1 与 G2 使用同一份三流缓存，B2 仅保留为通道掩码及单测覆盖。以下正文描述现有提议和跟踪链路，G3/G4 尚待实现与验收。
+
 - **当前已完成**：单帧场景矢量化分成动态 Actor 历史、Map（含路由与灯态）和 Static（当帧障碍）三流 → NPZ v2 特征缓存 → 去 Padding 打包与静态相对位姿编码（RPE）→ `NuPlanSimpl` 三流融合，动态 Actor 解码，自车提取 6 条 Bézier 候选与概率 → Top-1 选轨 → `InterpolatedTrajectory` → 官方 LQR 闭环。在线推理前可应用 B1/B2/B3 掩码。
 - **监督训练链路**：`dataset.py` 对 mini 日志分层隔离，复用在线矢量化，另存未来 0.5–4.0 s 自车后轴 GT；`loss.py` 对五次 Bézier 在精确物理时间栅格做 FP32 WTA 监督；`train.py` 在训练和验证侧应用相同消融并导出 CPU checkpoint。GT 不传入模型。运行结果见 [mini B1 验收](20261208/mini_B1训练与双闭环失效诊断验收.md)。
 - **验证边界**：当前 Top-1 与非有限回退仅用于基线接入，不含可行性检查、风险重排或安全门控。在线桥接见 [LQR 轨迹桥接与 Planner 冒烟验收](20261208/LQR轨迹桥接与Planner冒烟验收.md)。
@@ -77,12 +79,12 @@ SIMPL 之所以轻量高效，核心在于**“实例内部特征用各自的局
    - **每个静态障碍物（`_fill_statics()`）**：实例局部原点是当帧检测框 `obj.center`，局部 +x 沿其 `pose.heading`；长宽已沿框轴给出，不再旋转，没有历史位移通道。场景系锚点是 `static_centers[i] = world_to_local(pose.array, origin)`，方向为 `static_directions[i] = (cos(pose.heading - θ_e), sin(pose.heading - θ_e))`。
 
 ### 2.2 训练构造 GT 标签时的直接结论
-- **自车 GT（B1–B3）非常简单**：自车固定排在 `actor_index = 0`，它的“实例局部系”和“自车场景系”**完全重合**。因此：
+- **自车 GT（G1 用代码 B1，G2 用 B3，G3/G4 冻结复用 G2）**：自车 GT 与通道掩码无关。自车固定排在 `actor_index = 0`，它的“实例局部系”和“自车场景系”**完全重合**。因此：
   - **训练时**：用 `world_to_local(ego_future_rear_axle_xy, scene.origin)` 生成自车 GT；先按第 6 节对齐采样时刻，再与预测算 Loss。
   - **闭环时**：直接用 `local_to_world(selected_traj_xy, scene.origin)` 就能把模型选出的轨迹还原回世界系后轴坐标。
-- **周车 GT（B4–B6）注意区分基准**：
+- **周车 GT（G4 动作条件动态 RPE 推演头）注意区分基准**：
   - 如果直接读取或监督上游 `MLPDecoder` 对周车的原始输出，它处于**每辆周车各自的当前实例局部系**（原点为周车当前 `obj.center`，朝向为 `θ_i`），转回场景系需做 `q_scene = q_inst @ R(θ_i - θ_e).T + actor_centers[i]`。
-  - 如果我们后续新建的 B4–B6 动作条件推演头统一在自车场景系下工作，只需在 DataLoader 里约定好坐标系即可。
+  - G4 计划在当前自车场景系回归周车中心二维未来坐标（0.5–4.0 s），另建按 track token 对齐的 GT 与有效掩码，不改 G2 的自车监督缓存。
 
 ---
 
@@ -200,12 +202,12 @@ RPE 和 SFT 的点对张量随有效节点数平方增长。默认满配额时�
 - **上游现状**：`MLPDecoder.forward` 第 536 行已经执行了 `cls = F.softmax(cls, dim=1)`，所以 `prob_pred` 是归一化后的概率（和为 1）。
 - **推荐做法**：写 Winner-Take-All 模态分类损失时，**不要再用 `F.cross_entropy`**（否则相当于做了两次 Softmax 导致梯度衰减），应直接使用负对数似然：`F.nll_loss(torch.log(prob_pred.clamp_min(1e-6)), winner_idx)`。
 
-### 注意点 4：B1 / B2 / B3 消融无需重跑特征缓存
+### 注意点 4：G1–G4 底层通道掩码与缓存
 - `SceneFeatures` 的车道特征已经把路由放在通道 `7`，红绿灯放在通道 `8~12`。
-- 离线只需提取**一份完整缓存**，在训练 DataLoader 打包出 `batch["LANES"]` 副本后按切片置零即可严格对比三组基线：
-  - **B1（无路由、无灯态）**：`lanes[..., 7:13] = 0`
-  - **B2（仅路由、无灯态）**：`lanes[..., 8:13] = 0`
-  - **B3（路由 + 灯态完整版）**：保持原样不置零。
+- 离线只需提取**一份完整缓存**，在训练 DataLoader 打包出 `batch["LANES"]` 副本后按代码枚举屏蔽输入通道，无需按组重提三流特征：
+  - **B1（G1，无路由、无灯态）**：`lanes[..., 7:13] = 0`
+  - **B2（仅保留单测覆盖，仅路由）**：`lanes[..., 8:13] = 0`
+  - **B3（G2/G3/G4，路由与灯态）**：保持原样不置零。
 
 ### 注意点 5：封装 `InterpolatedTrajectory` 接入 LQR 闭环的顺序
 nuPlan 的 `LQRTracker` 需要一条**带绝对微秒时间戳、包含当前帧真实起点、且带航向角与车体系速度**的世界系后轴轨迹：
