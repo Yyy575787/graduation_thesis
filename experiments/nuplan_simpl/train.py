@@ -16,6 +16,8 @@ from .loss import LOSS_WEIGHTS, compute_ego_proposal_loss, compute_proposal_metr
 from .model import apply_lane_ablation, build_model, ego_bezier_predictions
 
 _LABELS = ("EGO_GT_XY", "EGO_GT_HEADING", "EGO_GT_VALID")
+_MAX_CONSECUTIVE_AMP_SKIPS = 8
+_MIN_AMP_SCALE = 1.0
 
 
 def _write_json(path, content):
@@ -86,26 +88,76 @@ def _save_checkpoint(path, model, args, epoch, val):
     temp.replace(path)
 
 
-def _update(model, batches, args, device, optimizer, scaler):
+def _apply_update(model, optimizer, scaler, grad_clip, *, epoch, step, consecutive_skips):
+    amp = scaler.is_enabled()
+    scale_before = scaler.get_scale() if amp else None
+    scaler.unscale_(optimizer)
+    if not amp:
+        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip, error_if_nonfinite=True)
+    else:
+        # Same norm and clipping as clip_grad_norm_, but do not clip an invalid norm:
+        # finite gradients can still overflow the norm reduction, which GradScaler won't catch.
+        params = tuple(model.parameters())
+        norm = torch.nn.utils.get_total_norm([p.grad for p in params if p.grad is not None])
+        if torch.isfinite(norm):
+            torch.nn.utils.clip_grads_with_norm_(params, grad_clip, norm)
+        else:
+            where = f"epoch={epoch} step={step}"
+            optimized = {id(p) for group in optimizer.param_groups for p in group["params"]}
+            bad = [name for name, p in model.named_parameters()
+                   if id(p) in optimized and p.grad is not None and not torch.isfinite(p.grad).all()]
+            if not bad:
+                raise FloatingPointError(f"Non-finite gradient norm with finite optimizer gradients: {where}")
+
+            def reject_step(*_):
+                raise FloatingPointError(f"GradScaler attempted an unsafe optimizer step: {where} params={bad[:8]}")
+
+            with optimizer.register_step_pre_hook(reject_step):
+                scaler.step(optimizer)
+            scaler.update()
+            scale_after = scaler.get_scale()
+            if not (math.isfinite(scale_after) and scale_after < scale_before):
+                raise FloatingPointError(f"GradScaler failed to back off: {where} scale={scale_before}->{scale_after} "
+                                         f"params={bad[:8]}")
+            if not all(torch.isfinite(p).all() for p in params):
+                raise FloatingPointError(f"Non-finite parameters after AMP skip: {where} params={bad[:8]}")
+            skip_streak = consecutive_skips + 1
+            print(json.dumps({"event": "amp_overflow_skip", "epoch": epoch, "step": step,
+                              "grad_scale_before": scale_before, "grad_scale": scale_after,
+                              "consecutive_skips": skip_streak, "nonfinite_grad_param_count": len(bad),
+                              "nonfinite_grad_params_first8": bad[:8]}), flush=True)
+            if skip_streak > _MAX_CONSECUTIVE_AMP_SKIPS or scale_after < _MIN_AMP_SCALE:
+                raise FloatingPointError(f"AMP overflow fuse: {where} consecutive_skips={skip_streak} "
+                                         f"scale={scale_after} params={bad[:8]}")
+            return True
+    scaler.step(optimizer)
+    scaler.update()
+    return False
+
+
+def _update(model, batches, args, device, optimizer, scaler, *, epoch, step, consecutive_skips):
     optimizer.zero_grad(set_to_none=True)
     size = sum(len(batch["EGO_GT_XY"]) for batch in batches)
     value = 0
     weights = _weights(args)
     counts = [{k: int(v) for k, v in _loss_counts(b["EGO_GT_XY"], b["EGO_GT_VALID"]).items()} for b in batches]
     totals = {key: sum(c[key] for c in counts) for key in counts[0]}
-    for batch, micro_counts in zip(batches, counts):
+    for micro, (batch, micro_counts) in enumerate(zip(batches, counts), 1):
         points, probs, gt = _forward(model, batch, args.ablation_mode, device, args.amp)
         parts = compute_ego_proposal_loss(points, probs, *gt, **weights)
         weighted = _weighted_loss(parts, weights, micro_counts, totals)
+        if not torch.isfinite(weighted):
+            components = {k: parts[k].detach().item() for k in ("loss", *micro_counts)}
+            raise FloatingPointError(f"Non-finite forward loss: epoch={epoch} step={step} micro={micro} "
+                                     f"weighted={weighted.detach().item()} parts={components}")
         scaler.scale(weighted).backward()
         value = value + weighted.detach()
-    scaler.unscale_(optimizer)
-    torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip, error_if_nonfinite=True)
-    scaler.step(optimizer)
-    scaler.update()
-    if not math.isfinite(value.item()):
-        raise FloatingPointError("Non-finite training loss")
-    return value.item(), size
+    loss_value = value.item()
+    if not math.isfinite(loss_value):
+        raise FloatingPointError(f"Non-finite accumulated training loss: epoch={epoch} step={step}")
+    skipped = _apply_update(model, optimizer, scaler, args.grad_clip, epoch=epoch, step=step,
+                            consecutive_skips=consecutive_skips)
+    return loss_value, size, skipped
 
 
 def _warmup_steps(total_steps, ratio):
@@ -141,15 +193,22 @@ def _overfit(model, loader, args, device, optimizer, scaler, accumulation):
     initial = evaluate(model, fixed, args.ablation_mode, device, args.amp, loss_weights=weights)
     print(json.dumps({"step": 0, **initial}), flush=True)
     history = {"initial": initial, "step_losses": []}
+    consecutive_skips = total_skips = 0
     for step in range(1, args.overfit_steps + 1):
         lrs = scheduler.get_last_lr()
-        loss, _ = _update(model, fixed, args, device, optimizer, scaler)
-        scheduler.step()
+        loss, _, skipped = _update(model, fixed, args, device, optimizer, scaler, epoch=0, step=step,
+                                   consecutive_skips=consecutive_skips)
+        consecutive_skips = consecutive_skips + 1 if skipped else 0
+        total_skips += int(skipped)
+        if not skipped:
+            scheduler.step()
         history["step_losses"].append(loss)
         if step % 20 == 0:
             print(json.dumps({"step": step, "loss_before_update": loss, "lr": lrs}), flush=True)
     final = evaluate(model, fixed, args.ablation_mode, device, args.amp, loss_weights=weights)
     history["final"] = final
+    history.update(total_amp_skipped_steps=total_skips, final_grad_scale=scaler.get_scale() if scaler.is_enabled() else None,
+                   optimizer_steps_completed=args.overfit_steps - total_skips)
     print(json.dumps({"step": args.overfit_steps, **final}), flush=True)
     _save_checkpoint(args.output_dir / "last.pt", model, args, 0, final)
     return history
@@ -233,23 +292,34 @@ def train(args):
         scheduler = _step_scheduler(optimizer, total_steps, args.warmup_ratio)
         best = math.inf
         history = {"epochs": []}
+        consecutive_skips = total_skips = attempted_steps = 0
         for epoch in range(1, args.epochs + 1):
             epoch_start = perf_counter()
             start_lr = scheduler.get_last_lr()
             model.train()
             data = iter(train_loader)
-            total = n = 0
+            total = n = epoch_skips = 0
             while (batches := list(islice(data, accumulation))):
-                loss, count = _update(model, batches, args, device, optimizer, scaler)
-                scheduler.step()
+                attempted_steps += 1
+                loss, count, skipped = _update(model, batches, args, device, optimizer, scaler, epoch=epoch,
+                                               step=attempted_steps, consecutive_skips=consecutive_skips)
+                consecutive_skips = consecutive_skips + 1 if skipped else 0
+                epoch_skips += int(skipped)
+                if not skipped:
+                    scheduler.step()
                 total += loss * count
                 n += count
             if n != len(train_data):
                 raise RuntimeError(f"Epoch processed {n}/{len(train_data)} training samples")
             val = evaluate(model, dev_loader, args.ablation_mode, device, args.amp, loss_weights=weights)
+            total_skips += epoch_skips
+            scale = scaler.get_scale() if scaler.is_enabled() else None
             row = {"epoch": epoch, "lr": start_lr[0], "group_lr_next": scheduler.get_last_lr(), "train_loss": total / n,
-                   "val": val, "epoch_wall_s": perf_counter() - epoch_start}
+                   "val": val, "epoch_wall_s": perf_counter() - epoch_start,
+                   "amp_skipped_steps": epoch_skips, "grad_scale": scale}
             history["epochs"].append(row)
+            history.update(total_amp_skipped_steps=total_skips, final_grad_scale=scale,
+                           optimizer_steps_completed=attempted_steps - total_skips)
             _save_checkpoint(output / "last.pt", model, args, epoch, val)
             if val["top1_ade"] < best:
                 best = val["top1_ade"]

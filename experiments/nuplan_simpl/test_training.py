@@ -256,3 +256,98 @@ def test_gated_risk_penalizes_costly_modes_without_ade_gradient():
     assert prob.grad[0, 2] > prob.grad[0, 1] > 0
     torch.testing.assert_close(prob.grad[1], 0.15 * prob.grad[0])
     assert torch.count_nonzero(prob.grad[2]).item() == 0
+
+
+def test_diagnose_simulate_checkpoint_ablation(tmp_path, monkeypatch, capsys):
+    from . import diagnose
+
+    manifest = tmp_path / "split_manifest.json"
+    manifest.write_text(json.dumps({"logs": [{"log_name": "log", "db_filename": "log.db", "split": "dev"}]}))
+    frozen = {"split_manifest_sha256": diagnose.file_sha256(manifest),
+              "scenarios": [{"log_name": "log", "db_filename": "log.db", "scenario_type": "test",
+                             "scenario_token": "token", "duration_s": 15.0}]}
+    checkpoint = tmp_path / "checkpoint.pt"
+    weights = build_model(torch.device("cpu")).state_dict()
+    commands = []
+    monkeypatch.setattr(diagnose, "run", lambda args, *, check: commands.append(args))
+    simulate_args = (frozen, tmp_path, checkpoint, "test", ["NR"], tmp_path, manifest)
+
+    torch.save({"ablation_mode": "B3", "seed": 17, "model_state_dict": weights}, checkpoint)
+    diagnose.simulate(*simulate_args, expected_ablation_mode="B3")
+    assert "planner.nuplan_simpl_planner.ablation_mode=B3" in commands[-1]
+    assert json.loads(capsys.readouterr().out)["ablation_mode"] == "B3"
+
+    torch.save({"ablation_mode": "B1", "seed": 17, "model_state_dict": weights}, checkpoint)
+    with pytest.raises(ValueError, match="Expected ablation_mode=B3, got B1"):
+        diagnose.simulate(*simulate_args, expected_ablation_mode="B3")
+    diagnose.simulate(*simulate_args)
+    assert "planner.nuplan_simpl_planner.ablation_mode=B1" in commands[-1]
+
+    torch.save({"ablation_mode": "B3", "seed": 16, "model_state_dict": weights}, checkpoint)
+    with pytest.raises(ValueError, match="seed-17"):
+        diagnose.simulate(*simulate_args, expected_ablation_mode="B3")
+    assert len(commands) == 2
+
+
+def test_amp_overflow_backs_off_without_optimizer_step(capsys):
+    from .train import _apply_update
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = torch.nn.Linear(1, 1, bias=False, device=device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.1)
+    scaler = torch.amp.GradScaler(device, init_scale=1024)
+    initial = model.weight.detach().clone()
+    scaler.scale(model.weight.half().sum() * 100).backward()
+    assert torch.isinf(model.weight.grad).all()  # 100 * 1024 exceeds FP16 range
+    assert _apply_update(model, optimizer, scaler, 5.0, epoch=1, step=1, consecutive_skips=0)
+    assert scaler.get_scale() == 512 and not optimizer.state
+    assert torch.equal(model.weight, initial) and torch.isfinite(model.weight).all()
+    event = json.loads(capsys.readouterr().out)
+    assert event["event"] == "amp_overflow_skip" and event["consecutive_skips"] == 1
+    assert event["nonfinite_grad_params_first8"] == ["weight"]
+
+    optimizer.zero_grad(set_to_none=True)
+    scaler.scale(model.weight.half().sum() * 100).backward()
+    assert not _apply_update(model, optimizer, scaler, 5.0, epoch=1, step=2, consecutive_skips=1)
+    assert scaler.get_scale() == 512 and optimizer.state and not torch.equal(model.weight, initial)
+
+
+@pytest.mark.parametrize(("amp", "scale", "streak", "value", "error", "message"), [
+    (False, 1024, 0, float("inf"), RuntimeError, "non-finite"),
+    (True, 1024, 0, 1e30, FloatingPointError, "finite optimizer gradients"),
+    (True, 1024, 8, float("inf"), FloatingPointError, "consecutive_skips=9"),
+    (True, 1, 0, float("inf"), FloatingPointError, "scale=0.5"),
+])
+def test_gradient_update_fuses(amp, scale, streak, value, error, message):
+    from .train import _apply_update
+
+    model = torch.nn.Linear(2, 1, bias=False)
+    optimizer = torch.optim.AdamW(model.parameters())
+    scaler = torch.amp.GradScaler("cpu", init_scale=scale, enabled=amp)
+    initial = model.weight.detach().clone()
+    scaler.scale(model.weight.sum()).backward()
+    model.weight.grad.fill_(value)
+    with pytest.raises(error, match=message):
+        _apply_update(model, optimizer, scaler, 5.0, epoch=6, step=1001, consecutive_skips=streak)
+    assert torch.equal(model.weight, initial) and not optimizer.state
+
+
+def test_update_rejects_nonfinite_forward_before_backward(monkeypatch):
+    from types import SimpleNamespace
+    from . import train
+
+    model = torch.nn.Linear(1, 1, bias=False)
+    optimizer = torch.optim.AdamW(model.parameters())
+    scaler = torch.amp.GradScaler("cpu", enabled=True)
+    xy, yaw, valid = torch.zeros(1, 8, 2), torch.zeros(1, 8), torch.ones(1, 8, dtype=torch.bool)
+    monkeypatch.setattr(train, "_forward", lambda *_: (None, None, (xy, yaw, valid)))
+    nan = model.weight.sum() * float("nan")
+    monkeypatch.setattr(train, "compute_ego_proposal_loss", lambda *a, **kw: {
+        "loss": nan, "reg_loss": nan, "yaw_loss": nan, "cls_loss": nan, "start_loss": nan,
+    })
+    args = SimpleNamespace(ablation_mode="B3", amp=True, grad_clip=5.0, **train.LOSS_WEIGHTS)
+    batch = dict(EGO_GT_XY=xy, EGO_GT_HEADING=yaw, EGO_GT_VALID=valid)
+    with pytest.raises(FloatingPointError, match="forward loss: epoch=6 step=1001 micro=1.*reg_loss"):
+        train._update(model, [batch], args, torch.device("cpu"), optimizer, scaler,
+                      epoch=6, step=1001, consecutive_skips=0)
+    assert model.weight.grad is None and not optimizer.state

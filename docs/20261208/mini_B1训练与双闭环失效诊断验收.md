@@ -1,10 +1,21 @@
-# nuPlan mini B1 训练与双闭环诊断验收
+# nuPlan mini B1 训练与双闭环失效诊断验收
 
-日期：2026-12-08（北京时间）。**Warmup 方案通过真实单批双门槛；按最新指示停在步骤 3。** 历史三轮未通过的对照见第 2、6 节。此结果不是正式测试集或安全验收。运行命令见 [SIMPL 实验 README](../../experiments/nuplan_simpl/README.md#5-mini-监督缓存gpu-训练与留出集闭环)。
+日期：2026-12-08 ~ 2026-12-09 · 运行命令见 [SIMPL 实验 README](../../experiments/nuplan_simpl/README.md#5-mini-监督缓存gpu-训练与留出集闭环)
 
-## 1. 单测与日志隔离
+## 核心结论
 
-`simpl-gpu` 上全量 **24/24** 通过（原有 20 项、新增 4 项；最终一轮 8.67 s，114 条上游弃用告警）。新增覆盖五次 Bézier 位置/物理速度、SE(2) 变换、GT 缺步、静止与零预测切向反传、模态置换、120 步合成过拟合、NPZ 和同车闭区间隔离。第一轮合成过拟合未达标；修正用例中区分四个场景的几何和历史信号，并用余弦调度收尾，未放宽断言。
+1. **缓存与隔离完成**：构建 nuPlan mini 监督缓存（51 train / 13 dev 日志，19,616 / 5,512 样本），同车时间区间跨集零重叠。
+2. **单批过拟合打通**：经四轮诊断，采用 **Warmup + 末层独立学习率 + 超额 ADE 风险项** 解决了模式坍塌与特征区分度丢失，固定 16 帧过拟合达标（minADE = Top-1 ADE = **0.103 m**，16/16 胜者命中）。
+3. **正式训练完成**：从头训练 B1 共 15 轮（耗时 36.8 分钟，第 14 轮最优），5,512 帧全量 `mini_dev` 开环 **minADE = 0.510 m**、**Top-1 ADE = 0.843 m**。
+4. **双闭环失效定位**：在 3 个 Las Vegas dev 场景（CLS-NR / CLS-R 共 6 场）中，训练后 B1 能够正常行驶（173–188 m，0 次数值回退），但 **6 场官方总分均为 0**。根因集中在两类结构短板：**缺少显式路线条件**（S2 左转偏航）与**缺少交互/障碍物风险筛选**（S1/S3 有责碰撞与越界），而非训练轮数不足或 LQR 跟踪失效。
+
+---
+
+## 1. 数据缓存、采样与单测
+
+- **单测**：`simpl-gpu` 全量 **28/28** 通过（覆盖五次 Bézier 位置/速度、SE(2) 变换、GT 缺步、梯度累积等价、解码头分组、预算采样与同车隔离等）；Planner 模态计数兼容测试 **9/9** 通过。
+- **日志划分与隔离**：`seed=17`，按同车闭区间 `[min_ts − 2 s, max_ts + 4 s]` 合并重叠分量后分层划分 51/13，独立复核 51 × 13 对跨集重叠为 **0**；历史锚点 `2021.05.12.22.00.38_veh-35_01008_01518` 仅在 dev。
+- **缓存提取**：固定 `stride=1.0 s`，10 进程耗时 **335.04 s**，产出 25,128 个 NPZ（**0.988 GiB**）。候选过滤中，历史不足 102/26、未来 4 s 不足 205/52、锚点无效 409/28、GT 缺步 0/0（train/dev）。注：train 中 `2021.06.23.20.43.31_veh-16_03607_04007` 无有效 `roadblock_ids`，实际非空训练日志为 **50** 个。
 
 | 城市 | train 日志 | dev 日志 | train 样本 | dev 样本 |
 | --- | ---: | ---: | ---: | ---: |
@@ -14,122 +25,138 @@
 | Singapore | 5 | 1 | 1,370 | 386 |
 | 合计 | **51** | **13** | **19,616** | **5,512** |
 
-- 日志级 `seed=17`，按车辆的闭区间 `[min_ts − 2 s, max_ts + 4 s]` 合并重叠连通分量，再分层满足 51/13。独立复核 51 × 13 对，跨集重叠为 **0**；历史锚点 `2021.05.12.22.00.38_veh-35_01008_01518` 仅在 dev。
-- 固定 `stride=1.0 s`，因为训练有效样本不少于 1,200，未触发 0.5 s 备用策略，也未删减已合格样本。候选锚点过滤如下：
+- **预算采样**：训练每轮采 **3,200 帧**（覆盖 50 个非空日志，同库间隔中位数 6.000 s）；每轮快验 **1,024 帧**（13 个 dev 日志，间隔中位数 5.049 s）；终评使用全量 **5,512 帧**。
+- 产物：[冻结清单](/home/ybw2204/nuplan/exp/cache/nuplan_simpl_mini_v2/split_manifest.json)（SHA-256 `037c6958a73a4f81b6f6d3ed395f2c2f2e27cedf22473cc6b49f5688ccf9f476`）· [提取日志](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/cache-build.log) · [独立核验](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/cache-verify.json) · [采样预核验](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/sampling-audit.json)
 
-| 集合 | 历史窗口不足 | 未来 4 s 窗口不足 | scene/route/自车锚点无效 | 窗口内 GT 缺步 |
-| --- | ---: | ---: | ---: | ---: |
-| train | 102 | 205 | 409 | 0 |
-| dev | 26 | 52 | 28 | 0 |
+---
 
-- 10 个提取进程下耗时 **335.04 s**，含 SQLite 扫描、地图预载、NPZ 保存与 64 份 DB SHA-256。25,128 个 NPZ 文件合计 **1,060,580,197 B（0.988 GiB，不含目录及文件系统分配开销）**。两侧分别抽读 128 个 NPZ 样本验证三项标签完整、有限；训练数据集按清单核对全部文件数。
-- [冻结清单](/home/ybw2204/nuplan/exp/cache/nuplan_simpl_mini_v2/split_manifest.json) SHA-256：`037c6958a73a4f81b6f6d3ed395f2c2f2e27cedf22473cc6b49f5688ccf9f476`。见 [提取日志](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/cache-build.log) 和 [独立核验](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/cache-verify.json)。
+## 2. 真实单批过拟合与诊断演进
 
-## 2. 真实单批过拟合
+固定同一批 16 个 train 样本（RTX 5060 Laptop / `simpl-gpu`，B1、seed 17、微批 4、AMP FP16，关闭 dropout），验收门槛为 **minADE < 0.20 m 且 Top-1 ADE < 0.35 m**。共迭代四轮：
 
-RTX 5060 Laptop / `simpl-gpu`，B1、seed 17、固定 16 个 train 样本、微批 4、AMP FP16 前向、几何与损失 FP32。固定批次优化关闭 dropout，但不关闭反向。阶段保持真实指标，不用合成过拟合结果替代。门槛为无非有限值、损失明显下降、末步 minADE < 0.20 m 且 Top-1 ADE < 0.35 m。
+| 轮次与方案 | 步数 | 总损失 | minADE (m) | Top-1 ADE (m) | minFDE (m) | Top-1 FDE (m) | 胜者命中 | 结论与问题定位 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 初始起点（参考） | 0 | 4.9451 | 8.8951 | 8.9473 | 15.7556 | 15.8018 | 3/16 | — |
+| 1. 基线 AdamW（LR `1e-3`） | 200 | 1.2061 | 2.4762 | 3.0336 | 5.8351 | 6.7826 | 13/16 | 未通过；回归长度严重不足（4 s GT 31–43 m 的样本预测仅约 17.7 m） |
+| 2. 仅回归末层 LR ×6 | 200 | 0.2821 | 0.5448 | 3.2119 | 0.9340 | 5.9591 | 12/16 | 未通过；候选回归明显改善，但概率排序反而变差 |
+| 3. 统一 WTA + 整解码头高 LR（`1.5e-3 / 4.5e-3`） | 400 | 1.1920 | 1.0455 | 10.9675 | 1.7846 | 19.3300 | 5/16 | 未通过；**特征坍塌**，16 帧输出近乎相同概率并全部选模态 2（终点全为 32.28 m） |
+| **4. Warmup + 末层独立 LR + 超额 ADE 风险** | **400** | **0.0185** | **0.1033** | **0.1033** | **0.2495** | **0.2495** | **16/16** | **通过**（耗时 241.76 s，峰值显存 3.01 / 3.38 GiB，起点偏移 0.016 m） |
 
-| 运行 | 端点 | 总损失 | minADE (m) | Top-1 ADE (m) | minFDE (m) | Top-1 FDE (m) | winner acc |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 原始 AdamW，LR 1e-3 | 第 0 步 | 4.9451 | 8.8951 | 8.9473 | 15.7556 | 15.8018 | 18.75% |
-| 原始 AdamW，LR 1e-3 | 第 200 步 | 1.2061 | 2.4762 | 3.0336 | 5.8351 | 6.7826 | 81.25% |
-| 仅回归末层 LR ×6 | 第 200 步 | 0.2821 | 0.5448 | 3.2119 | 0.9340 | 5.9591 | 75.00% |
+**第 4 轮生效的关键改动**：
+- **Warmup + 仅末层高 LR**：400 步中前 40 步线性预热（从 0.1× 起），随后余弦退火至 `1e-5`；仅两个末层 Linear（`reg[-1]`、`cls[-1]`）使用 `4e-3` 且不加 weight decay，其余骨干与共享投影保持 `8e-4`（weight decay `1e-2`），避免高学习率冲毁共享特征。
+- **软门控 NLL + 超额 ADE 风险项**：分类损失使用 oracle ADE 软门控（0.15～1.0，detach）下的 NLL，并叠加 `0.5 × ∑ pₖ · detach(ADEₖ − min ADE)`，使高概率模态与低误差候选对齐。
 
-- 首轮耗时 **123.01 s**，PyTorch 峰值 allocated/reserved **3.006/3.377 GiB**；无非有限损失，ADE 双门槛未通过。
-- 首轮终点复核（同一固定批，CPU FP32 诊断）：自车 4 s 纵向 GT 为 31.41、38.93、42.76 m 的样本，ADE 胜者纵向终点都约 17.7 m，说明此轮首先是**候选回归长度不足**，并非只需换掉 Top-1。首轮最终回归项 1.1181，总损失 1.2061；周期航向项 0.0039。Top-1 仍比 oracle 差 0.5574 m（ADE），分类也未完全解决。
-- 因此保留首轮产物，并完成一次单变量诊断：同 seed、同 16 样本、同 200 步，只把 Bézier 最后一个线性层的 LR 设为基础 LR 的 6 倍。该选项默认关闭，不改模型结构、checkpoint 格式、WTA 标签或在线代码。
-- 复测耗时 **122.95 s**，allocated/reserved 峰值与首轮相同。总损失相对起点降 94.3%，oracle ADE/FDE 明显改善，但 Top-1 ADE 反而由 3.0336 m 升至 3.2119 m，winner accuracy 降为 12/16。说明候选回归变好并不等于概率排序变好；两者须分别验收。两轮逐步损失均有限，整体下降但**不是严格单调**（199 个相邻步比较中首轮 20 次上升，复测 27 次）。
-- 复测 [训练日志](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/overfit-headlr6.log) 与 [权重目录](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_overfit_seed17_headlr6/)。运行命令与首轮一致，另加 `--reg-head-lr-multiplier 6` 并使用独立的输出目录。
-- 首轮 [训练日志](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/overfit.log)、[端点复核](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/overfit-first-endpoints.json)；权重和曲线见 [首轮目录](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_overfit_seed17/)。
+**场景区分度复核**：
+- 5 帧近静止样本（4 s GT < 0.2 m）全部选中模态 5，预测终点 **−0.002～0.007 m**；5 帧高速样本（GT > 20 m）全部选中模态 2，终点 **28.61～40.09 m**。
+- 同口径 FP32 跨场景激活最大分量跨度大幅恢复：FusionNet 自车输出从第 3 轮的 `0.0495` 升至 **5.3899**，共享模式投影从 `0.0080` 升至 **4.8641**，概率跨度从 `9.36e-5` 升至 **0.99997**。
 
-## 3. 正式训练
+产物：[首轮日志](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/overfit.log) · [回归×6 日志](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/overfit-headlr6.log) · [第 3 轮激活旁查](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/overfit-activation-audit.json) · [Warmup 日志](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/warmup400.log) · [Warmup 激活与概率](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/warmup400-activations.json) · [单批权重](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_overfit_seed17_warmup400/last.pt)（SHA-256 `cd83bc9d974087cdeeeea33b399da55eaa4d439904a70251dc0d63bf1ffe2bad`）
 
-**未启动**：真实单批两轮均未通过 minADE 与 Top-1 ADE 门槛。正式权重须按完整 dev 上最低 Top-1 ADE 选出；单批权重不能代替 `best.pt`。因此没有正式训练耗时、显存、dev 指标或最佳权重 SHA-256。
+---
 
-下一步先记录同一批次的逐样本胜者切换、Top-1 概率差和误差，再分别判断需要稳定 WTA 胜者还是改善概率校准。回归末层的 LR 倍率只作诊断；不把它直接升级为正式 B1 默认值。
+## 3. 正式 B1 训练与全量 dev 开环评估
 
-## 4. 双闭环
+基于提交 `043445a`，从头训练（未加载单批权重）。
 
-本节历史比较值来自既有官方聚合 parquet，不重跑、不覆盖。本次未冻结正式三场名单、未启动 NR/R，训练后 B1 无评分。不以历史随机 B1 或 IDM 替代。已检查 Hydra 的 CPU checkpoint 与左转 15.3 s 提取配置能组合，且诊断脚本可读历史 parquet 和 SimulationLog；这不等于实际完成新仿真。
+| 项目 | 配置与结果 |
+| --- | --- |
+| 环境与硬件 | RTX 5060 Laptop，`simpl-gpu`（PyTorch 2.12.0+cu130，AMP） |
+| 数据与批次 | B1 / seed 17；训练 3,200 帧（50 非空日志），每轮快验 1,024 帧（13 dev 日志）；有效 batch 16（微批 4 × 累积 4） |
+| 优化与调度 | AdamW，基础 LR `8e-4`，`reg[-1]`/`cls[-1]` LR `2.4e-3`，weight decay `0.01 / 0`；3,000 步（15 轮），前 300 步预热，余弦降至 `1e-5`，梯度裁剪 5.0 |
+| 损失权重 | 位置 1.0 / 航向 0.2 / 分类 0.4（含软门控与超额 ADE 风险项）/ 起点 0.5 |
+| 最优权重 | 按快验 Top-1 ADE 最低选第 **14** 轮（`0.8607 m`），`best.pt` SHA-256 `360b9f91153e3b595787ceb619493ad82a1abfbc03c3ecef4c8b397cebd84080` |
+| 耗时与显存 | 训练+快验 2,127.80 s + 全量终评 79.21 s = **2,207.02 s（36 分 47 秒）**；CUDA 峰值 allocated **3.454 GiB** / reserved **4.305 GiB** |
 
-锚点：`(2021.05.12.22.00.38_veh-35_01008_01518, starting_straight_traffic_light_intersection_traversal, 69e109f6e2a85ab4)`。
+### 15 轮训练与快验曲线
 
-| 权重 / 规划器 | CLS-NR | CLS-R |
-| --- | ---: | ---: |
-| 随机 B1（历史） | 0.000000 | 0.000000 |
-| 训练后 B1（本次） | — | — |
-| 官方 IDM B0（历史） | 0.992082 | 0.959280 |
+| 轮次 | 训练损失 | 快验 minADE (m) | 快验 Top-1 ADE (m) | 耗时 (s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.48876 | 3.96012 | 4.29263 | 142.86 |
+| 2 | 1.50768 | 1.30774 | 2.81024 | 141.34 |
+| 3 | 1.20880 | 0.98256 | 3.52276 | 141.10 |
+| 4 | 1.14481 | 0.98731 | 2.48117 | 141.60 |
+| 5 | 1.19477 | 0.91227 | 3.56061 | 141.68 |
+| 6 | 1.04998 | 0.95295 | 2.68834 | 141.81 |
+| 7 | 1.04330 | 0.82062 | 2.04779 | 141.42 |
+| 8 | 0.78915 | 0.64899 | 1.10579 | 141.62 |
+| 9 | 0.77392 | 0.62319 | 1.23534 | 142.04 |
+| 10 | 0.74656 | 0.60216 | 1.05737 | 141.35 |
+| 11 | 0.69974 | 0.60127 | 0.99698 | 141.86 |
+| 12 | 0.68301 | 0.57072 | 0.93090 | 142.17 |
+| 13 | 0.68172 | 0.53625 | 0.90433 | 141.40 |
+| **14** | 0.67063 | 0.52907 | **0.86074** | 141.92 |
+| 15 | 0.66622 | 0.52471 | 0.86107 | 141.83 |
 
-有责碰撞、TTC、可行驶区与舒适性须从对应官方指标分列，不能用总分反推根因。B1 结构上不消费显式路线/灯态，Top-1 不做风险重排；若发生错转或碰撞，仍须结合回放和控制器误差，区分参考失当与跟踪失当。红态出现不等于闯灯；几何停止线候选须与回放核对，不是官方红灯指标。
+### 全量 `mini_dev`（5,512 帧）开环终评
 
+重载第 14 轮 `best.pt`（AMP）：
 
-[历史锚点逐组诊断](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/historical-anchor.jsonl) 中，随机 B1 的 NR/R 实际后轴折线距离分别为 12.56/12.55 m，回退均为 0，下一 tick 参考跟踪位置误差 P95 约 0.68/0.69 m；B0 实际后轴折线距离为 167.56/149.51 m，误差 P95 约 0.30/0.30 m。该跟踪误差只比较上一帧参考与下一实际状态，不能单独解释碰撞因果。
+| 帧数 | minADE (m) | minFDE (m) | Top-1 ADE (m) | Top-1 FDE (m) | 胜者命中率 | Top-1 起点偏移 (m) | Top-1 模态频数（0–5） | 近重复率 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| 5,512 | **0.5100** | **1.0473** | **0.8427** | **2.0003** | 57.15% | 0.0188 | `[442, 683, 0, 633, 179, 3575]` | 0.11% |
 
-## 5. 保护范围核验
+Top-1 与 oracle 仍有 0.333 m 差距；模态 5 占 Top-1 的 64.86%，模态 2 未成为 Top-1，说明模态选择分布仍偏集中。
 
-[最终核验](/home/ybw2204/nuplan/exp/exp/mini-b1-audit-20261208.uHW0hM/final-audit.log)：个人记录哈希和元数据、`third_party` 文件 SHA-256 与两上游工作区、两个 Conda 环境 pip/Conda 包清单、既有 B0 和随机 B1 冒烟目录文件 SHA-256 均与开工前一致。仓库未新增 NPZ、PT 或 DB。保留开工前已有的 README 修改及两份未跟踪文档。
+产物：[metrics_history.json](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_seed17/metrics_history.json) · [实跑配置](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_seed17/train_config.json) · [训练日志](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/train.log) · [前置核验](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/preflight.log) · [训练核验](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/train-verification.log) · [权重校验](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/checkpoint.sha256) · [执行脚本](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/run.sh)
 
+---
 
-## 6. 续跑：统一 WTA 权重、整解码头学习率与预算采样
+## 4. 留出集双闭环评估与失效诊断
 
-续跑直接复用上文清单和 NPZ，未提取或修改缓存。训练和验证统一使用位置/周期航向/分类/起点权重 **1.0/0.2/0.5/0.5**；微批按有效步、运动步、有效样本分别归一化。分类仍是 decoder softmax 概率的 NLL，没有重复 softmax。AMP unscale 后裁剪全模型梯度范数到 5.0，遇非有限梯度报错。单批使用每步余弦退火至 1e-5，基础 LR 1.5e-3，整解码头 LR 4.5e-3（同时包含共享投影、回归和分类）。缓存读取由每样本两次打开改为一次，保留读取校验。
+在 `nuplan12-sim`（PyTorch 1.9.0+cpu）上加载第 14 轮 `best.pt`，使用 [冻结场景清单](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_seed17/b1_dev_scenarios.json) 中的 3 个 Las Vegas dev 场景运行 CLS-NR 和 CLS-R，共 6 场仿真，总耗时 **18.48 分钟**。见 [闭环日志](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/closed-loop.log) 与 [完整精度汇总](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_seed17/b1_dev_summary.json)。
 
-[续跑单测](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/pytest.log) **26/26** 通过；新增测试覆盖预算配额精确性与重现性、不同掩码下的完整批次与累积梯度等价、训练/验证权重一致、解码头分组互斥。[Planner 计数兼容复测](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/planner-telemetry-pytest.log) 9/9 通过；模态计数仅用于诊断，不改变选轨或回退。
+| 场景 | log_name | scenario_type | scenario_token | 窗口 (s) |
+| --- | --- | --- | --- | ---: |
+| S1 | `2021.05.12.22.00.38_veh-35_01008_01518` | `starting_straight_traffic_light_intersection_traversal` | `69e109f6e2a85ab4` | 15.0 |
+| S2 | `2021.05.25.14.16.10_veh-35_01690_02183` | `starting_left_turn` | `2589301b3f1b5dbc` | 15.3 |
+| S3 | `2021.06.23.15.56.12_veh-16_00839_01285` | `changing_lane` | `6d1811320c635e82` | 15.0 |
 
-[预算采样只读预核验](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/sampling-audit.json)：
+### 锚点 S1 对照（随机 B1 / 训练后 B1 / 官方 IDM B0）
 
-| 用途 | 帧数 | 日志清单 / 非空覆盖 | Las Vegas / Boston / Pittsburgh / Singapore | 同库相邻样本间隔中位数 |
-| --- | ---: | ---: | --- | ---: |
-| 训练预算 | 3,200 | 51 / 50 | 2,500 / 268 / 209 / 223 | 6.000 s |
-| 每轮快验预算 | 1,024 | 13 / 13 | 815 / 52 / 86 / 71 | 5.049 s |
-| 最终全量 dev（预算口径） | 5,512 | 13 / 13 | 4,382 / 280 / 464 / 386 | — |
+| 方法 | 模式 | 总分 | 无有责碰撞 | 可行驶区 | 行驶方向 | 最低进度 | 路线进度 | TTC | 限速 | 舒适性 | 实际行驶 (m) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 随机 B1（历史） | CLS-NR | 0.0000 | 0.0000 | 1.0000 | 0.5000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 12.56 |
+| 随机 B1（历史） | CLS-R | 0.0000 | 0.0000 | 1.0000 | 0.5000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 12.55 |
+| 训练后 B1 | CLS-NR | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.9133 | 0.0000 | 188.19 |
+| 训练后 B1 | CLS-R | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.9133 | 0.0000 | 188.19 |
+| IDM B0（历史） | CLS-NR | 0.9921 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.9747 | 1.0000 | 1.0000 | 1.0000 | 167.56 |
+| IDM B0（历史） | CLS-R | 0.9593 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.8697 | 1.0000 | 1.0000 | 1.0000 | 149.51 |
 
-训练清单的 `2021.06.23.20.43.31_veh-16_03607_04007` 原本就无有效缓存帧：只读 SQLite 查到 8,001 个关联 scene 的 lidar 帧、非空 `roadblock_ids` 为 0。按约定覆盖所有**非空**日志，不能把 50 个实际参与采样写成 51 个；未重提、未补造该库样本。训练/快验路径清单 SHA-256 分别为 `291c01e56522d71eebd189065e68ee4d0f00337d9ac79d4fc498702db26c4f92` 与 `fd165cd7ec34f5cb92d9042f8043ed52aab358216add43acecaf3f74ae6855d6`。这张表是数据预核验，不等于已训练或全量评估。
+### 六场官方评分
 
+| 场景 | 模式 | 总分 | 无有责碰撞 | 可行驶区 | 行驶方向 | 最低进度 | 路线进度 | TTC | 限速 | 舒适性 | 实际行驶 (m) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| S1 | CLS-NR | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.9133 | 0.0000 | 188.19 |
+| S2 | CLS-NR | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 1.0000 | 0.3147 | 1.0000 | 0.8726 | 0.0000 | 177.73 |
+| S3 | CLS-NR | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.9736 | 0.0000 | 173.49 |
+| S1 | CLS-R | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.9133 | 0.0000 | 188.19 |
+| S2 | CLS-R | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.3147 | 0.0000 | 0.8725 | 0.0000 | 177.74 |
+| S3 | CLS-R | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.9736 | 0.0000 | 173.49 |
 
-### 续跑步骤 3：400 步真实批次，未过关
+### 跟踪误差与运行诊断
 
-`simpl-gpu` / RTX 5060 Laptop，B1、seed 17、同一批固定 16 帧、微批 4、AMP。固定样本相对路径序列 SHA-256 为 `5c47c37c2672cf83ff4a2768ad365e24414749efa5e189e42b8f939198103aac`。实跑 **239.37 s**，PyTorch 峰值 allocated/reserved **3.006 / 3.377 GiB**。400 步损失均有限，无非有限梯度报错。
+| 场景 | 模式 | 帧数 / 时长 (s) | LQR 位置 P95 (m) | 航向 P95 (rad) | 回退 | Top-1 模态频数（0–5） | 红态帧 / 几何越线 | 产物 |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| S1 | CLS-NR | 149 / 14.80 | 0.4878 | 0.0047 | 0 | `[5, 0, 0, 0, 107, 37]` | 148 / 0 | [parquet](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_nonreactive_agents/20261209_mini_B1_warmup_seed17_NR_01/aggregator_metric/closed_loop_nonreactive_agents_weighted_average_metrics_2026.12.09.12.04.49.parquet) · [日志](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_nonreactive_agents/20261209_mini_B1_warmup_seed17_NR_01/simulation_log/NuPlanSimplPlanner_B1/starting_straight_traffic_light_intersection_traversal/2021.05.12.22.00.38_veh-35_01008_01518/69e109f6e2a85ab4/69e109f6e2a85ab4.msgpack.xz) |
+| S2 | CLS-NR | 152 / 15.10 | 0.7491 | 0.0071 | 0 | `[9, 2, 0, 2, 108, 31]` | 146 / 0 | [parquet](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_nonreactive_agents/20261209_mini_B1_warmup_seed17_NR_02/aggregator_metric/closed_loop_nonreactive_agents_weighted_average_metrics_2026.12.09.12.08.06.parquet) · [日志](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_nonreactive_agents/20261209_mini_B1_warmup_seed17_NR_02/simulation_log/NuPlanSimplPlanner_B1/starting_left_turn/2021.05.25.14.16.10_veh-35_01690_02183/2589301b3f1b5dbc/2589301b3f1b5dbc.msgpack.xz) |
+| S3 | CLS-NR | 149 / 14.80 | 1.0613 | 0.0084 | 0 | `[17, 2, 0, 1, 121, 8]` | 16 / 0 | [parquet](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_nonreactive_agents/20261209_mini_B1_warmup_seed17_NR_03/aggregator_metric/closed_loop_nonreactive_agents_weighted_average_metrics_2026.12.09.12.10.54.parquet) · [日志](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_nonreactive_agents/20261209_mini_B1_warmup_seed17_NR_03/simulation_log/NuPlanSimplPlanner_B1/changing_lane/2021.06.23.15.56.12_veh-16_00839_01285/6d1811320c635e82/6d1811320c635e82.msgpack.xz) |
+| S1 | CLS-R | 149 / 14.80 | 0.4878 | 0.0047 | 0 | `[5, 0, 0, 0, 107, 37]` | 148 / 0 | [parquet](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_reactive_agents/20261209_mini_B1_warmup_seed17_R_01/aggregator_metric/closed_loop_reactive_agents_weighted_average_metrics_2026.12.09.12.13.47.parquet) · [日志](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_reactive_agents/20261209_mini_B1_warmup_seed17_R_01/simulation_log/NuPlanSimplPlanner_B1/starting_straight_traffic_light_intersection_traversal/2021.05.12.22.00.38_veh-35_01008_01518/69e109f6e2a85ab4/69e109f6e2a85ab4.msgpack.xz) |
+| S2 | CLS-R | 152 / 15.10 | 0.7494 | 0.0071 | 0 | `[9, 2, 0, 2, 108, 31]` | 146 / 0 | [parquet](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_reactive_agents/20261209_mini_B1_warmup_seed17_R_02/aggregator_metric/closed_loop_reactive_agents_weighted_average_metrics_2026.12.09.12.17.10.parquet) · [日志](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_reactive_agents/20261209_mini_B1_warmup_seed17_R_02/simulation_log/NuPlanSimplPlanner_B1/starting_left_turn/2021.05.25.14.16.10_veh-35_01690_02183/2589301b3f1b5dbc/2589301b3f1b5dbc.msgpack.xz) |
+| S3 | CLS-R | 149 / 14.80 | 1.0613 | 0.0084 | 0 | `[17, 2, 0, 1, 121, 8]` | 16 / 0 | [parquet](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_reactive_agents/20261209_mini_B1_warmup_seed17_R_03/aggregator_metric/closed_loop_reactive_agents_weighted_average_metrics_2026.12.09.12.20.00.parquet) · [日志](/home/ybw2204/nuplan/exp/exp/simulation/closed_loop_reactive_agents/20261209_mini_B1_warmup_seed17_R_03/simulation_log/NuPlanSimplPlanner_B1/changing_lane/2021.06.23.15.56.12_veh-16_00839_01285/6d1811320c635e82/6d1811320c635e82.msgpack.xz) |
 
-| 检查点 | 总损失 | minADE (m) | Top-1 ADE (m) | minFDE (m) | Top-1 FDE (m) | 胜者命中 | Top-1 起点偏移 (m) | Top-1 频数 | 近重复候选率 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| 0 | 5.4550 | 8.8951 | 8.9473 | 15.7556 | 15.8018 | 3/16 | 0.6125 | [0,13,1,2,0,0] | 12.92% |
-| 400 | 1.1920 | **1.0455** | **10.9675** | 1.7846 | 19.3300 | 5/16 | 0.0021 | [0,0,16,0,0,0] | 0.00% |
+### 逐场景失效归因
 
-- 门槛为 minADE < 0.20 m 且 Top-1 ADE < 0.35 m，两项均远未达到，不追加 500 步。总损失下降不代表概率选轨改善：较初始 Top-1 ADE 增加了 2.0203 m；较前次仅提高回归末层 LR 的复测也更差。
-- **观察到的是候选和排序均缺少对场景的区分，不只是分类头学得慢。** 逐帧 AMP 重读确认，最小 ADE 胜者为 `[3,1,5,5,1,1]`（按模态频次），16 帧预测概率却完全相同，几乎就是这组胜者频率，模态 2 和 3 均为约 0.31249；`argmax` 每帧选索引更小的模态 2。所有帧该模态 4 s 纵向终点都为 32.28 m，包括有约 0 m GT、且已有停车候选的帧。近重复率为 0 只说明同帧模式彼此分开，不能证明跨场景会作出不同选择。
-- FP32 旁路检查仍显示分类概率跨场景最大分量跨度仅 `9.36e-5`。激活跨 16 场景的最大分量跨度从自车 ActorNet 的约 1.177，收缩到融合后的约 0.0495、模式投影后的约 0.0080。AMP 将已很小的差别进一步舍入，但不是独立根因。此轮同时改了权重、LR、退火与裁剪，不能由单轮对比归因到某一个超参。
-- 下一轮应固定这 16 帧，先做单变量消融，逐层记录自车特征的跨场景差异、每帧胜者与分类概率差，而不是继续只提高分类权重或增大整头 LR。尤其核验静止与高速样本是否能在冻结回归候选时被稳定分开，再检查联合训练是否重新压平区分度。
-- [400 步日志](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/overfit.log) · [逐样本概率与轨迹](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/overfit-final-predictions.json) · [AMP/FP32 激活旁查](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/overfit-activation-audit.json) · [单批权重](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_overfit_seed17_cos400/last.pt)（SHA-256 `8d7d5d0744075e50a3fc868a0af9a2f65f68808db0706c0c884fba70f76d1a63`，不是正式 `best.pt`）。
+基于 [逐场证据](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/diagnostic-evidence.json)（时刻均为相对首帧，TTC 告警取首次 ≤ 0.95 s）：
 
-### 续跑步骤 4–5：未启动
+1. **S1 直行信号灯——交互与纵向控制短板**：训练后 B1 恢复了完整行驶能力（188.19 m vs 随机 B1 的 12.55 m），可行驶区、方向和路线进度均满分；但 NR 在 4.50 s 低 TTC、5.20 s 发生 1 次有责车辆碰撞，R 在 5.50 s 低 TTC 并发生 2 次有责车辆碰撞，触发碰撞乘法项归零；同时纵向加速度与 jerk 超出舒适性阈值。碰撞前 1 s，模型参考轨迹已偏离专家 12.14 m，而实车与参考仅差 0.25 m（全段 P95 0.488 m），说明主因是 Top-1 缺少交互安全筛选，而非 LQR 跟踪失效。红灯几何筛查无越线事件。
+2. **S2 左转——路线意图偏离（R 额外触发交互碰撞）**：NR 无碰撞且 TTC 满分，但双模式可行驶区和方向均为 0，路线进度仅 0.315。3.8 s 时自车尚在正确路段（roadblock 60190/60192），Top-1 的 1 s 参考已指向非路线路段（roadblock 60200）；至 7.6 s 参考偏离专家达 42 m，实车紧跟错误参考（误差 0.77 m）。这直接对应 B1 缺少显式路线条件的缺陷。R 模式另在 2.00 s 低 TTC、2.80 s 发生 1 次有责前部碰撞。
+3. **S3 换道——参考越出走廊与无障碍物筛选**：NR/R 均在 1.70 s 低 TTC、2.80 s 首次撞击静态护栏，全场各有 19 次有责碰撞（4 VRU、1 车辆、14 物体），可行驶区和 TTC 归零。2.8 s 时 1 s 参考已离开车道面，4.0 s 实车随后越界。虽然跟踪 P95 达 1.061 m，但参考轨迹本身已越界且无障碍物筛查，单靠调参 LQR 无法解决。
 
-没有正式 15 轮训练、全量 5,512 帧 dev 评分、正式 `best.pt`、冻结三场或新增 CLS-NR/CLS-R 评分；上文的历史单场对照保持原样。续跑结束按 [保护项核验](/home/ybw2204/nuplan/exp/exp/mini-b1-resume-20261208.5w7MFo/final-audit.log) 对比了全部冻结缓存、个人记录、上游、环境包清单、历史仿真和前两轮权重的哈希或包清单，均一致，仓库无新增大文件。
+**后续实验建议**：离线 **0.843 m Top-1 ADE** 无法直接转化为闭环得分。下一步应优先设计分别验证**路线约束**与**风险筛选**的对照实验，而不是继续堆叠训练轮数或仅调整 LQR。
 
+---
 
-## 7. Warmup + 末层学习率 + 超额 ADE 风险续跑
+## 5. 实验边界与保护项复核
 
-原三轮单批对照保留不变。本节仍用缓存清单 SHA-256 `037c6958a73a4f81b6f6d3ed395f2c2f2e27cedf22473cc6b49f5688ccf9f476` 与同一 seed-17 固定 16 帧。先判断 minADE < 0.20 m、Top-1 ADE < 0.35 m，再用逐样本概率和输出复核场景区分度。未过双门槛不进入步骤 4–5。
-
-- 单批与正式训练使用基于优化器更新步的线性 Warmup + 余弦退火。400 步单批前 40 步预热，骨干和共享投影目标 LR `8e-4`，两末层 Linear 目标 `4e-3`，均从各自目标值的 0.1 倍开始、降至 `1e-5`；末层参数组无权重衰减，其他层仍为 `1e-2`。
-- 分类项为 oracle ADE 软门控下的 NLL 加 `0.5 × ∑ pₖ · detach(ADEₖ − min ADE)`。门控按每样本 oracle ADE 取 0.15～1.0，经 detach；不直接通过 ADE 回传候选控制点，但分类仍可更新共享特征。B1 消融、模型结构及 checkpoint 格式不变。
-- [28 项单测](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/pytest-first.log) 全通过。测试覆盖末层组与互斥配置、两个组的学习率端点、风险项 detach 和无效样本遮罩，以及整个批次与微批累积的权重/梯度一致性。
-
-
-### 结果：400 步单批双门槛通过
-
-相同的 16 帧与 seed 17，RTX 5060，AMP，batch 16 / 微批 4。实测 **241.76 s**，峰值 allocated/reserved **3.006 / 3.377 GiB**。400 步损失均有限。
-
-| 检查点 | 总损失 | minADE (m) | Top-1 ADE (m) | minFDE (m) | Top-1 FDE (m) | 胜者命中 | Top-1 频数 | 起点偏移 (m) | 近重复候选率 |
-| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |
-| 0 | 4.92116 | 8.89508 | 8.94727 | 15.75563 | 15.80184 | 3/16 | [0,13,1,2,0,0] | 0.61251 | 12.92% |
-| 400 | 0.01847 | **0.10330** | **0.10330** | 0.24951 | 0.24951 | **16/16** | [0,0,8,2,1,5] | 0.01615 | 0.00% |
-
-- 场景区分度：选出 5 帧近静止与 5 帧高速（4 s 专家纵向终点分别小于 0.2 m 的绝对值、大于 20 m）；逐帧 AMP 重读，静止组选中模态 5，纵向终点 **−0.002～0.007 m**；高速组选中模态 2，终点 **28.61～40.09 m**。两组不存在完全相同的概率向量或近似相同的选中纵向终点。FP32 前向（不训练）复核的 minADE 和 Top-1 ADE 均为 **0.10278 m**。
-- 读取同口径 FP32 激活，跨场景最大分量跨度：FusionNet 自车输出从历史 0.0495 变为 **5.3899**，共享模式投影从 0.0080 变为 **4.8641**，概率跨度从 `9.36e-5` 变为 **0.99997**。这是固定批次区分度恢复的证据，不是单变量因果结论，也不证明泛化或闭环安全。
-- [训练日志](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/warmup400.log) · [门槛结果](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/warmup400-gate.log) · [逐帧概率与激活](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/warmup400-activations.json) · [单批权重](/home/ybw2204/nuplan/exp/checkpoints/nuplan_simpl_mini_b1_overfit_seed17_warmup400/last.pt)（SHA-256 `cd83bc9d974087cdeeeea33b399da55eaa4d439904a70251dc0d63bf1ffe2bad`）。
-- [保护项核验](/home/ybw2204/nuplan/exp/exp/mini-b1-warmup-20261208.NrSTTx/final-audit.log)：冻结缓存、三组旧权重、旧仿真、个人记录、上游与环境包清单与本次改动前一致。
-
-### 步骤 4–5：按用户指示暂缓
-
-ADE 和场景区分度达标后未启动正式训练，未执行 5,512 帧全量 dev 终评，未冻结三场、未生成新闭环评分。上述 `last.pt` 是同批次自检权重，不能代替正式 `best.pt`。
+- **评估范围**：上述 3 个闭环场景均取自 Las Vegas 的 `mini_dev`（与早停快验共享划分），用于诊断闭环失效机理，不代表全量测试集泛化成绩。
+- **保护项复核**：各阶段前后对比了冻结缓存、`third_party/`、Conda 环境、历史基线权重/仿真及个人记录哈希，全部一致；正式训练未修改源码，新增大文件均存于仓库外（UID 前缀 `20261209_mini_B1_warmup_seed17`）。见 [保护项审计](/home/ybw2204/nuplan/exp/exp/mini-b1-formal-20261209.nrnGHc/protection.log)。

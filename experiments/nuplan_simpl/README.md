@@ -212,7 +212,7 @@ conda run -n simpl-gpu --no-capture-output python -m experiments.nuplan_simpl.tr
 
 确认真实单批 `metrics_history.json` 无非有限值，损失明显下降，最终 `min_ade < 0.20 m`、`top1_ade < 0.35 m`，并确认静止和高速样本的概率与选中轨迹仍可区分后再跑下段。单批模式关闭 dropout，但保留梯度和 AdamW；它不是泛化评估。单批与正式训练都按优化器更新步调度：默认前 10% 从组基准 LR 的 10% 线性预热到组基准值，然后余弦退火至 1e-5。输出头倍率只作用于 `reg[-1]` 和 `cls[-1]` 两个末层 Linear，这组不做权重衰减；不影响共享投影和内部层，并与历史的整解码头/仅回归末层倍率互斥。
 
-分类损失是按 oracle ADE 软门控的 NLL 与超额 ADE 期望惩罚。ADE 差值和门控均 detach，分类项不直接回传控制点；共享特征仍接收分类梯度。分类权重默认 0.5，以下实跑方案显式取 0.4；位置/航向/起点默认 1.0/0.2/0.5。AMP 反缩放后做梯度范数裁剪（默认 5.0），非有限梯度报错。
+分类损失是按 oracle ADE 软门控的 NLL 与超额 ADE 期望惩罚。ADE 差值和门控均 detach，分类项不直接回传控制点；共享特征仍接收分类梯度。分类权重默认 0.5，以下实跑方案显式取 0.4；位置/航向/起点默认 1.0/0.2/0.5。梯度裁剪（默认 5.0）在反缩放后执行。前向损失非有限、FP32 梯度非有限或只有范数归约非有限时熔断；AMP 识别到非有限梯度时验证安全跳步与 scale 退避，调度器只随实际更新前进。连续跳过超过 8 步或 scale < 1 时熔断。
 
 ```bash
 conda run -n simpl-gpu --no-capture-output python -m experiments.nuplan_simpl.train \
@@ -241,4 +241,8 @@ conda run -n nuplan12-sim --no-capture-output python -m experiments.nuplan_simpl
 
 [历史 mini-B1 验收与诊断报告](../../docs/20261208/mini_B1训练与双闭环失效诊断验收.md)
 
-上文 `--ablation-mode B1` 训练对应已归档的 G1（SIMPL-Raw）。后续 G2（SIMPL-Plan）直接复用 `$NUPLAN_EXP_ROOT/cache/nuplan_simpl_mini_v2`，训练只切换至 `--ablation-mode B3` 并指定新输出目录，保持 G1 对照预算。闭环使用新仿真 UID，从第 4 节 Hydra Planner 入口显式传入对应 B3 权重与 `planner.nuplan_simpl_planner.ablation_mode=B3`。上方历史 `diagnose simulate` 专用于 B1，不用于 G2。
+上文 `--ablation-mode B1` 训练对应已归档的 G1（SIMPL-Raw）。G2（SIMPL-Plan）直接复用 `$NUPLAN_EXP_ROOT/cache/nuplan_simpl_mini_v2`，训练只切换至 `--ablation-mode B3` 并指定新输出目录，保持 G1 对照预算。G2 闭环使用新仿真 UID，向同一 `diagnose simulate` 入口传入已冻结的 B3 权重和显式的 `--ablation-mode B3`；上方 B1 示例不变。
+
+[G2（B3）训练、5,512 帧终评与 S1/S2/S3 双闭环验收](../../docs/20261209/mini_G2路由灯态提议器训练与S1S2S3双闭环对照验收.md)：`metrics_history.json` 每轮记录 `amp_skipped_steps` / `grad_scale`，全程汇总 `total_amp_skipped_steps` / `final_grad_scale` 和实际更新数 `optimizer_steps_completed`。
+
+[G2 v3（B3）反坍塌重训与双闭环验收](../../docs/20261210/mini_G2_v3反坍塌重训与S1S2S3双闭环冻结验收.md)：FP32 配置通过分化与开环门槛，六场闭环仍为 0；权重封存作固定对照，不代表 Stage 1 场景覆盖通过。

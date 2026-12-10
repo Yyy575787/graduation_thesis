@@ -14,6 +14,7 @@ from .dataset import ANCHOR_LOG, LogWindow, file_sha256, open_log, require_split
 ANCHOR_TOKEN = "69e109f6e2a85ab4"
 ANCHOR_TYPE = "starting_straight_traffic_light_intersection_traversal"
 JOBS = {"NR": "closed_loop_nonreactive_agents", "R": "closed_loop_reactive_agents"}
+ABLATION_MODES = ("B1", "B2", "B3")
 METRICS = (
     "score", "no_ego_at_fault_collisions", "drivable_area_compliance", "driving_direction_compliance",
     "ego_is_making_progress", "ego_progress_along_expert_route", "time_to_collision_within_bound",
@@ -88,7 +89,7 @@ def freeze_scenarios(manifest, mini_dir, path):
     return frozen
 
 
-def simulate(frozen, mini_dir, checkpoint, output_prefix, modes, exp_root, manifest):
+def simulate(frozen, mini_dir, checkpoint, output_prefix, modes, exp_root, manifest, expected_ablation_mode=None):
     import torch
     from .model import build_model
 
@@ -98,8 +99,11 @@ def simulate(frozen, mini_dir, checkpoint, output_prefix, modes, exp_root, manif
     if any(dev.get(s["log_name"]) != s["db_filename"] for s in frozen["scenarios"]):
         raise ValueError("All evaluated cases must be in the frozen dev split")
     state = torch.load(checkpoint, map_location="cpu")  # trusted local checkpoint only
-    if state["ablation_mode"] != "B1" or state["seed"] != 17:
-        raise ValueError("Expected a trusted B1 seed-17 checkpoint")
+    ablation_mode = state.get("ablation_mode")
+    if ablation_mode not in ABLATION_MODES or state.get("seed") != 17:
+        raise ValueError("Expected a trusted B1/B2/B3 seed-17 checkpoint")
+    if expected_ablation_mode is not None and ablation_mode != expected_ablation_mode:
+        raise ValueError(f"Expected ablation_mode={expected_ablation_mode}, got {ablation_mode}")
     build_model(torch.device("cpu")).load_state_dict(state["model_state_dict"], strict=True)
     for mode in modes:
         job = JOBS[mode]
@@ -115,7 +119,7 @@ def simulate(frozen, mini_dir, checkpoint, output_prefix, modes, exp_root, manif
                 f"+simulation={job}",
                 "hydra.searchpath=[pkg://nuplan.planning.script.config.common,"
                 "pkg://nuplan.planning.script.experiments,pkg://experiments.nuplan_simpl.config]",
-                "planner=nuplan_simpl_planner", "planner.nuplan_simpl_planner.ablation_mode=B1",
+                "planner=nuplan_simpl_planner", f"planner.nuplan_simpl_planner.ablation_mode={ablation_mode}",
                 f"planner.nuplan_simpl_planner.checkpoint_path='{checkpoint.resolve()}'",
                 "planner.nuplan_simpl_planner.device=cpu", "scenario_builder=nuplan_mini",
                 f"scenario_builder.db_files=['{mini_dir / case['db_filename']}']",
@@ -126,7 +130,8 @@ def simulate(frozen, mini_dir, checkpoint, output_prefix, modes, exp_root, manif
             if case["duration_s"] != 15.0:
                 args.append(f"scenario_builder.scenario_mapping.scenario_map.{kind}="
                             f"[{case['duration_s']},{case['extraction_offset_s']}]")
-            print(json.dumps({"command": args, "checkpoint_sha256": file_sha256(checkpoint)}), flush=True)
+            print(json.dumps({"command": args, "checkpoint_sha256": file_sha256(checkpoint),
+                              "ablation_mode": ablation_mode}), flush=True)
             run(args, check=True)
 
 
@@ -221,6 +226,7 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--scenarios", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--ablation-mode", choices=ABLATION_MODES)
     parser.add_argument("--uid-prefix")
     parser.add_argument("--modes", nargs="+", choices=tuple(JOBS), default=list(JOBS))
     parser.add_argument("--summary", type=Path)
@@ -236,7 +242,8 @@ def main():
     if args.action == "simulate":
         if not args.checkpoint:
             parser.error("--checkpoint required for simulate")
-        simulate(frozen, mini_dir, args.checkpoint, args.uid_prefix, args.modes, root, args.manifest)
+        simulate(frozen, mini_dir, args.checkpoint, args.uid_prefix, args.modes, root, args.manifest,
+                 expected_ablation_mode=args.ablation_mode)
     else:
         if not args.summary:
             parser.error("--summary required for summarize")
