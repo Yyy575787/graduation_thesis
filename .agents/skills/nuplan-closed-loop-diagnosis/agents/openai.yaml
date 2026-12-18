@@ -1,0 +1,4 @@
+interface:
+  display_name: "nuPlan 闭环诊断"
+  short_description: "按版本配对核查官方成绩，区分候选覆盖、选轨、回退和跟踪异常"
+  default_prompt: "$nuplan-closed-loop-diagnosis 只读对比已有双闭环结果，找出首次偏离及证据缺口，不重跑。"

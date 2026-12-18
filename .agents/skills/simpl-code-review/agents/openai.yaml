@@ -1,0 +1,4 @@
+interface:
+  display_name: "SIMPL 源码核查"
+  short_description: "从三流特征追踪到损失、轨迹时间轴和 LQR 接口，核实张量与单位"
+  default_prompt: "$simpl-code-review 只读核对 B3 从特征掩码到 Planner 的时间轴，给出函数和行号。"

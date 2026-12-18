@@ -1,0 +1,4 @@
+interface:
+  display_name: "nuPlan 实验预检与执行"
+  short_description: "核对双环境、缓存、权重和清单，按授权分阶段执行并记录结果"
+  default_prompt: "$nuplan-experiment 只读预检下一次双闭环实验的条件，列出缺口，不启动实验。"

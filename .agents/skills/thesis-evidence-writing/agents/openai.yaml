@@ -1,0 +1,4 @@
+interface:
+  display_name: "毕设写作与证据核对"
+  short_description: "按原始资料核对论文论断、引用、图表和排期，区分计划与实测"
+  default_prompt: "$thesis-evidence-writing 根据最新验收拟一段开题研究基础，注明证据和限制，暂不写文件。"
