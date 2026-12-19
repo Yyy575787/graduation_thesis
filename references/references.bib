@@ -1,7 +1,7 @@
-% nuPlan + SIMPL 本科毕业设计阅读清单
+% nuPlan + SIMPL 本科毕业设计阅读清单（按 R01–R40 排列，含选读与备查）
 
 @article{simpl,
-  title = {{SIMPL: A Simple and Efficient Multi-agent Motion Prediction Baseline for Autonomous Driving}},
+  title = {{SIMPL: A Simple and Efficient Multi-Agent Motion Prediction Baseline for Autonomous Driving}},
   author = {Zhang, Lu and Li, Peiliang and Liu, Sikang and Shen, Shaojie},
   year = {2024},
   journal = {IEEE Robotics and Automation Letters},
@@ -12,11 +12,11 @@
   url = {https://arxiv.org/abs/2402.02519}
 }
 
-@article{nuplan,
+@misc{nuplan,
   title = {{NuPlan: A closed-loop ML-based planning benchmark for autonomous vehicles}},
   author = {Caesar, Holger and Kabzan, Juraj and Tan, Kok Seang and Fong, Whye Kit and Wolff, Eric and Lang, Alex and Fletcher, Luke and Beijbom, Oscar and Omari, Sammy},
   year = {2021},
-  journal = {arXiv},
+  howpublished = {arXiv:2106.11810},
   eprint = {2106.11810},
   archivePrefix = {arXiv},
   url = {https://arxiv.org/abs/2106.11810}
@@ -26,23 +26,29 @@
   title = {{Parting with Misconceptions about Learning-based Vehicle Motion Planning}},
   author = {Daniel Dauner and Marcel Hallgarten and Andreas Geiger and Kashyap Chitta},
   year = {2023},
-  booktitle = {CoRL},
+  booktitle = {Proceedings of The 7th Conference on Robot Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {229},
+  pages = {1268--1281},
+  publisher = {PMLR},
   url = {https://proceedings.mlr.press/v229/dauner23a.html}
 }
 
 @inproceedings{plantf,
-  title = {{Rethinking Imitation-based Planner for Autonomous Driving}},
+  title = {{Rethinking Imitation-based Planners for Autonomous Driving}},
   author = {Cheng, Jie and Chen, Yingbing and Mei, Xiaodong and Yang, Bowen and Li, Bo and Liu, Ming},
   year = {2024},
-  booktitle = {ICRA},
+  booktitle = {2024 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages = {14123--14130},
+  doi = {10.1109/ICRA57147.2024.10611364},
   url = {https://arxiv.org/abs/2309.10443}
 }
 
-@article{pluto,
+@misc{pluto,
   title = {{PLUTO: Pushing the Limit of Imitation Learning-based Planning for Autonomous Driving}},
   author = {Cheng, Jie and Chen, Yingbing and Chen, Qifeng},
   year = {2024},
-  journal = {arXiv},
+  howpublished = {arXiv:2404.14327},
   eprint = {2404.14327},
   archivePrefix = {arXiv},
   url = {https://arxiv.org/abs/2404.14327}
@@ -52,17 +58,21 @@
   title = {{Urban Driver: Learning to Drive from Real-world Demonstrations Using Policy Gradients}},
   author = {Oliver Scheel and Luca Bergamini and Maciej Wolczyk and Błażej Osiński and Peter Ondruska},
   year = {2022},
-  booktitle = {CoRL},
+  booktitle = {Proceedings of the 5th Conference on Robot Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {164},
+  pages = {718--728},
+  publisher = {PMLR},
   url = {https://proceedings.mlr.press/v164/scheel22a.html}
 }
 
-@article{dtpp,
+@inproceedings{dtpp,
   title = {{DTPP: Differentiable Joint Conditional Prediction and Cost Evaluation for Tree Policy Planning in Autonomous Driving}},
   author = {Huang, Zhiyu and Karkus, Peter and Ivanovic, Boris and Chen, Yuxiao and Pavone, Marco and Lv, Chen},
-  year = {ICRA},
-  journal = {arXiv},
-  eprint = {2310.05885},
-  archivePrefix = {arXiv},
+  year = {2024},
+  booktitle = {2024 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages = {6806--6812},
+  doi = {10.1109/ICRA57147.2024.10610550},
   url = {https://arxiv.org/abs/2310.05885}
 }
 
@@ -70,41 +80,51 @@
   title = {{GameFormer: Game-theoretic Modeling and Learning of Transformer-based Interactive Prediction and Planning for Autonomous Driving}},
   author = {Huang, Zhiyu and Liu, Haochen and Lv, Chen},
   year = {2023},
-  booktitle = {ICCV},
+  booktitle = {2023 IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages = {3880--3890},
+  doi = {10.1109/ICCV51070.2023.00361},
   url = {https://arxiv.org/abs/2303.05760}
 }
 
 @inproceedings{pip,
-  title = {{PiP: Planning-informed Trajectory Prediction for Autonomous Driving}},
+  title = {{PiP: Planning-Informed Trajectory Prediction for Autonomous Driving}},
   author = {Song, Haoran and Ding, Wenchao and Chen, Yuxuan and Shen, Shaojie and Wang, Michael Yu and Chen, Qifeng},
   year = {2020},
-  booktitle = {ECCV},
+  booktitle = {Computer Vision – ECCV 2020},
+  pages = {598--614},
+  doi = {10.1007/978-3-030-58589-1_36},
   url = {https://arxiv.org/abs/2003.11476}
 }
 
 @inproceedings{precog,
-  title = {{PRECOG: PREdiction Conditioned On Goals in Visual Multi-Agent Settings}},
+  title = {{PRECOG: PREdiction Conditioned on Goals in Visual Multi-Agent Settings}},
   author = {Rhinehart, Nicholas and McAllister, Rowan and Kitani, Kris and Levine, Sergey},
   year = {2019},
-  booktitle = {ICCV},
+  booktitle = {2019 IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages = {2821--2830},
+  doi = {10.1109/ICCV.2019.00291},
   url = {https://arxiv.org/abs/1905.01296}
 }
 
 @inproceedings{trajectron,
-  title = {{Trajectron++: Dynamically-Feasible Trajectory Forecasting With Heterogeneous Data}},
+  title = {{Trajectron++: Dynamically-Feasible Trajectory Forecasting with Heterogeneous Data}},
   author = {Salzmann, Tim and Ivanovic, Boris and Chakravarty, Punarjay and Pavone, Marco},
   year = {2020},
-  booktitle = {ECCV},
+  booktitle = {Computer Vision – ECCV 2020},
+  pages = {683--700},
+  doi = {10.1007/978-3-030-58523-5_40},
   url = {https://arxiv.org/abs/2001.03093}
 }
 
 @article{dipp,
-  title = {{Differentiable Integrated Motion Prediction and Planning with Learnable Cost Function for Autonomous Driving}},
+  title = {{Differentiable Integrated Motion Prediction and Planning With Learnable Cost Function for Autonomous Driving}},
   author = {Huang, Zhiyu and Liu, Haochen and Wu, Jingda and Lv, Chen},
-  year = {2022},
-  journal = {arXiv},
-  eprint = {2207.10422},
-  archivePrefix = {arXiv},
+  year = {2024},
+  journal = {IEEE Transactions on Neural Networks and Learning Systems},
+  volume = {35},
+  number = {11},
+  pages = {15222--15236},
+  doi = {10.1109/TNNLS.2023.3283542},
   url = {https://arxiv.org/abs/2207.10422}
 }
 
@@ -112,7 +132,8 @@
   title = {{VectorNet: Encoding HD Maps and Agent Dynamics From Vectorized Representation}},
   author = {Gao, Jiyang and Sun, Chen and Zhao, Hang and Shen, Yi and Anguelov, Dragomir and Li, Congcong and Schmid, Cordelia},
   year = {2020},
-  booktitle = {CVPR},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages = {11525--11533},
   url = {https://openaccess.thecvf.com/content_CVPR_2020/html/Gao_VectorNet_Encoding_HD_Maps_and_Agent_Dynamics_From_Vectorized_Representation_CVPR_2020_paper.html}
 }
 
@@ -120,7 +141,9 @@
   title = {{Learning Lane Graph Representations for Motion Forecasting}},
   author = {Liang, Ming and Yang, Bin and Hu, Rui and Chen, Yun and Liao, Renjie and Feng, Song and Urtasun, Raquel},
   year = {2020},
-  booktitle = {ECCV},
+  booktitle = {Computer Vision – ECCV 2020},
+  pages = {541--556},
+  doi = {10.1007/978-3-030-58536-5_32},
   url = {https://arxiv.org/abs/2007.13732}
 }
 
@@ -128,7 +151,8 @@
   title = {{HiVT: Hierarchical Vector Transformer for Multi-Agent Motion Prediction}},
   author = {Zhou, Zikang and Ye, Luyao and Wang, Jianping and Wu, Kui and Lu, Kejie},
   year = {2022},
-  booktitle = {CVPR},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages = {8823--8833},
   url = {https://openaccess.thecvf.com/content/CVPR2022/html/Zhou_HiVT_Hierarchical_Vector_Transformer_for_Multi-Agent_Motion_Prediction_CVPR_2022_paper.html}
 }
 
@@ -136,15 +160,22 @@
   title = {{Motion Transformer with Global Intention Localization and Local Movement Refinement}},
   author = {Shi, Shaoshuai and Jiang, Li and Dai, Dengxin and Schiele, Bernt},
   year = {2022},
-  booktitle = {NeurIPS},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {35},
+  pages = {6531--6543},
+  doi = {10.52202/068431-0473},
   url = {https://arxiv.org/abs/2209.13508}
 }
 
 @article{mtrplus,
-  title = {{MTR++: Multi-Agent Motion Prediction with Symmetric Scene Modeling and Guided Intention Querying}},
+  title = {{MTR++: Multi-Agent Motion Prediction With Symmetric Scene Modeling and Guided Intention Querying}},
   author = {Shi, Shaoshuai and Jiang, Li and Dai, Dengxin and Schiele, Bernt},
   year = {2024},
   journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume = {46},
+  number = {5},
+  pages = {3955--3971},
+  doi = {10.1109/TPAMI.2024.3352811},
   url = {https://arxiv.org/abs/2306.17770}
 }
 
@@ -152,7 +183,9 @@
   title = {{FJMP: Factorized Joint Multi-Agent Motion Prediction over Learned Directed Acyclic Interaction Graphs}},
   author = {Rowe, Luke and Ethier, Martin and Dykhne, Eli-Henry and Czarnecki, Krzysztof},
   year = {2023},
-  booktitle = {CVPR},
+  booktitle = {2023 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages = {13745--13755},
+  doi = {10.1109/CVPR52729.2023.01321},
   url = {https://arxiv.org/abs/2211.16197}
 }
 
@@ -160,7 +193,9 @@
   title = {{M2I: From Factored Marginal Trajectory Prediction to Interactive Prediction}},
   author = {Sun, Qiao and Huang, Xin and Gu, Junru and Williams, Brian C. and Zhao, Hang},
   year = {2022},
-  booktitle = {CVPR},
+  booktitle = {2022 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages = {6533--6542},
+  doi = {10.1109/CVPR52688.2022.00643},
   url = {https://arxiv.org/abs/2202.11884}
 }
 
@@ -168,27 +203,30 @@
   title = {{What Truly Matters in Trajectory Prediction for Autonomous Driving?}},
   author = {Tran, Phong and Wu, Haoran and Yu, Cunjun and Cai, Panpan and Zheng, Sifa and Hsu, David},
   year = {2023},
-  booktitle = {NeurIPS},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {36},
+  pages = {71327--71339},
+  doi = {10.52202/075280-3123},
   url = {https://arxiv.org/abs/2306.15136}
 }
 
-@article{interplan,
+@inproceedings{interplan,
   title = {{Can Vehicle Motion Planning Generalize to Realistic Long-tail Scenarios?}},
   author = {Hallgarten, Marcel and Zapata, Julian and Stoll, Martin and Renz, Katrin and Zell, Andreas},
   year = {2024},
-  journal = {arXiv},
-  eprint = {2404.07569},
-  archivePrefix = {arXiv},
+  booktitle = {2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  pages = {5388--5395},
+  doi = {10.1109/IROS58592.2024.10803052},
   url = {https://arxiv.org/abs/2404.07569}
 }
 
-@article{proposalgap,
+@inproceedings{proposalgap,
   title = {{Perfect Prediction or Plenty of Proposals? What Matters Most in Planning for Autonomous Driving}},
   author = {Distelzweig, Aron and Janjoš, Faris and Scheel, Oliver and Varra, Sirish Reddy and Rajan, Raghu and Boedecker, Joschka},
-  year = {2025},
-  journal = {arXiv},
-  eprint = {2510.15505},
-  archivePrefix = {arXiv},
+  year = {2026},
+  booktitle = {2026 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages = {4547--4554},
+  doi = {10.1109/ICRA57385.2026.11697367},
   url = {https://arxiv.org/abs/2510.15505}
 }
 
@@ -196,15 +234,20 @@
   title = {{When Planners Meet Reality: How Learned, Reactive Traffic Agents Shift nuPlan Benchmarks}},
   author = {Hagedorn, Steffen and Donkov, Luka and Distelzweig, Aron and Condurache, Alexandru P.},
   year = {2026},
-  booktitle = {ICRA},
+  booktitle = {2026 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages = {17091--17098},
+  doi = {10.1109/ICRA57385.2026.11696321},
   url = {https://arxiv.org/abs/2510.14677}
 }
 
 @article{idm,
-  title = {{Congested Traffic States in Empirical Observations and Microscopic Simulations}},
+  title = {{Congested traffic states in empirical observations and microscopic simulations}},
   author = {Treiber, Martin and Hennecke, Ansgar and Helbing, Dirk},
   year = {2000},
   journal = {Physical Review E},
+  volume = {62},
+  number = {2},
+  pages = {1805--1824},
   doi = {10.1103/PhysRevE.62.1805},
   url = {https://doi.org/10.1103/PhysRevE.62.1805}
 }
@@ -213,7 +256,9 @@
   title = {{TrafficSim: Learning to Simulate Realistic Multi-Agent Behaviors}},
   author = {Suo, Simon and Regalado, Sebastian and Casas, Sergio and Urtasun, Raquel},
   year = {2021},
-  booktitle = {CVPR},
+  booktitle = {2021 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages = {10395--10404},
+  doi = {10.1109/CVPR46437.2021.01026},
   url = {https://arxiv.org/abs/2101.06557}
 }
 
@@ -221,17 +266,21 @@
   title = {{NAVSIM: Data-Driven Non-Reactive Autonomous Vehicle Simulation and Benchmarking}},
   author = {Dauner, Daniel and Hallgarten, Marcel and Li, Tianyu and Weng, Xinshuo and Huang, Zhiyu and Yang, Zetong and Li, Hongyang and Gilitschenski, Igor and Ivanovic, Boris and Pavone, Marco and Geiger, Andreas and Chitta, Kashyap},
   year = {2024},
-  booktitle = {NeurIPS},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {37},
+  pages = {28706--28719},
+  doi = {10.52202/079017-0902},
   url = {https://arxiv.org/abs/2406.15349}
 }
 
-@article{waymax,
+@inproceedings{waymax,
   title = {{Waymax: An Accelerated, Data-Driven Simulator for Large-Scale Autonomous Driving Research}},
   author = {Gulino, Cole and Fu, Justin and Luo, Wenjie and Tucker, George and Bronstein, Eli and Lu, Yiren and Harb, Jean and Pan, Xinlei and Wang, Yan and Chen, Xiangyu and Co-Reyes, John D. and Agarwal, Rishabh and Roelofs, Rebecca and Lu, Yao and Montali, Nico and Mougin, Paul and Yang, Zoey and White, Brandyn and Faust, Aleksandra and McAllister, Rowan and Anguelov, Dragomir and Sapp, Benjamin},
   year = {2023},
-  journal = {arXiv},
-  eprint = {2310.08710},
-  archivePrefix = {arXiv},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {36},
+  pages = {7730--7742},
+  doi = {10.52202/075280-0339},
   url = {https://arxiv.org/abs/2310.08710}
 }
 
@@ -239,7 +288,10 @@
   title = {{ScenarioNet: Open-Source Platform for Large-Scale Traffic Scenario Simulation and Modeling}},
   author = {Li, Quanyi and Peng, Zhenghao and Feng, Lan and Liu, Zhizheng and Duan, Chenda and Mo, Wenjie and Zhou, Bolei},
   year = {2023},
-  booktitle = {NeurIPS},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {36},
+  pages = {3894--3920},
+  doi = {10.52202/075280-0172},
   url = {https://arxiv.org/abs/2306.12241}
 }
 
@@ -247,7 +299,8 @@
   title = {{Planning-Oriented Autonomous Driving}},
   author = {Hu, Yihan and Yang, Jiazhi and Chen, Li and Li, Keyu and Sima, Chonghao and Zhu, Xizhou and Chai, Siqi and Du, Senyao and Lin, Tianwei and Wang, Wenhai and Lu, Lewei and Jia, Xiaosong and Liu, Qiang and Dai, Jifeng and Qiao, Yu and Li, Hongyang},
   year = {2023},
-  booktitle = {CVPR},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages = {17853--17862},
   url = {https://openaccess.thecvf.com/content/CVPR2023/html/Hu_Planning-Oriented_Autonomous_Driving_CVPR_2023_paper.html}
 }
 
@@ -255,23 +308,25 @@
   title = {{SafeDrive: Fine-Grained Safety Reasoning for End-to-End Driving in a Sparse World}},
   author = {Kim, Jungho and Oh, Jiyong and Yu, Seunghoon and Shin, Hongjae and Kwak, Donghyuk and Choi, Jun Won},
   year = {2026},
-  booktitle = {CVPR},
-  url = {https://arxiv.org/abs/2602.18887}
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages = {24854--24864},
+  url = {https://openaccess.thecvf.com/content/CVPR2026/html/Kim_SafeDrive_Fine-Grained_Safety_Reasoning_for_End-to-End_Driving_in_a_Sparse_CVPR_2026_paper.html}
 }
 
 @inproceedings{ldrive,
   title = {{Latent Chain-of-Thought World Modeling for End-to-End Autonomous Driving}},
   author = {Tan, Shuhan and Chitta, Kashyap and Chen, Yuxiao and Tian, Ran and You, Yurong and Wang, Yan and Luo, Wenjie and Cao, Yulong and Krähenbühl, Philipp and Pavone, Marco and Ivanovic, Boris},
   year = {2026},
-  booktitle = {CVPR},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages = {39724--39733},
   url = {https://openaccess.thecvf.com/content/CVPR2026/html/Tan_Latent_Chain-of-Thought_World_Modeling_for_End-to-End_Autonomous_Driving_CVPR_2026_paper.html}
 }
 
-@article{worldmodels,
+@misc{worldmodels,
   title = {{World Models}},
   author = {Ha, David and Schmidhuber, Jürgen},
   year = {2018},
-  journal = {arXiv},
+  howpublished = {arXiv:1803.10122},
   eprint = {1803.10122},
   archivePrefix = {arXiv},
   url = {https://arxiv.org/abs/1803.10122}
@@ -281,7 +336,11 @@
   title = {{Accurate Uncertainties for Deep Learning Using Calibrated Regression}},
   author = {Volodymyr Kuleshov and Nathan Fenner and Stefano Ermon},
   year = {2018},
-  booktitle = {ICML},
+  booktitle = {Proceedings of the 35th International Conference on Machine Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {80},
+  pages = {2796--2804},
+  publisher = {PMLR},
   url = {https://proceedings.mlr.press/v80/kuleshov18a.html}
 }
 
@@ -289,6 +348,82 @@
   title = {{A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning}},
   author = {Stephane Ross and Geoffrey Gordon and Drew Bagnell},
   year = {2011},
-  booktitle = {AISTATS},
+  booktitle = {Proceedings of the Fourteenth International Conference on Artificial Intelligence and Statistics},
+  series = {Proceedings of Machine Learning Research},
+  volume = {15},
+  pages = {627--635},
+  publisher = {PMLR},
   url = {https://proceedings.mlr.press/v15/ross11a.html}
+}
+
+@inproceedings{nuplan2024,
+  title = {{Towards learning-based planning: The nuPlan benchmark for real-world autonomous driving}},
+  author = {Karnchanachari, Napat and Geromichalos, Dimitris and Tan, Kok Seang and Li, Nanxiang and Eriksen, Christopher and Yaghoubi, Shakiba and Mehdipour, Noushin and Bernasconi, Gianmarco and Fong, Whye Kit and Guo, Yiluan and Caesar, Holger},
+  year = {2024},
+  booktitle = {2024 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages = {629--636},
+  doi = {10.1109/ICRA57147.2024.10610077},
+  url = {https://arxiv.org/abs/2403.04133}
+}
+
+@inproceedings{interventional,
+  title = {{Interventional Behavior Prediction: Avoiding Overly Confident Anticipation in Interactive Prediction}},
+  author = {Tang, Chen and Zhan, Wei and Tomizuka, Masayoshi},
+  year = {2022},
+  booktitle = {2022 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  pages = {11409--11415},
+  doi = {10.1109/IROS47612.2022.9981524},
+  url = {https://arxiv.org/abs/2204.08665}
+}
+
+@article{zhuplanning,
+  title = {{自动驾驶车辆决策与规划研究综述}},
+  author = {朱冰 and 贾士政 and 赵健 and 韩嘉懿 and 张培兴 and 宋东鉴},
+  year = {2024},
+  journal = {中国公路学报},
+  volume = {37},
+  number = {1},
+  pages = {215--240},
+  doi = {10.19721/j.cnki.1001-7372.2024.01.018},
+  language = {zh},
+  url = {https://zgglxb.chd.edu.cn/CN/10.19721/j.cnki.1001-7372.2024.01.018}
+}
+
+@article{nileftturn,
+  title = {{无保护左转环境下自动驾驶汽车交互策略分析}},
+  author = {倪颖 and 齐骁 and 杭鹏 and 周东浩 and 孙剑},
+  year = {2023},
+  journal = {中国公路学报},
+  volume = {36},
+  number = {9},
+  pages = {271--287},
+  doi = {10.19721/j.cnki.1001-7372.2023.09.021},
+  language = {zh},
+  url = {https://zgglxb.chd.edu.cn/CN/10.19721/j.cnki.1001-7372.2023.09.021}
+}
+
+@article{renrisk,
+  title = {{面向行为决策的自动驾驶车辆行车风险量化}},
+  author = {任园园 and 赵兰 and 郑雪莲 and 李显生 and 石磊 and 席建锋},
+  year = {2025},
+  journal = {中国公路学报},
+  volume = {38},
+  number = {4},
+  pages = {201--217},
+  doi = {10.19721/j.cnki.1001-7372.2025.04.016},
+  language = {zh},
+  url = {https://zgglxb.chd.edu.cn/CN/10.19721/j.cnki.1001-7372.2025.04.016}
+}
+
+@article{fenglanechange,
+  title = {{基于GCN和QP的智能车辆换道决策规划}},
+  author = {冯付勇 and 魏超 and 吕彦直 and 何元浩},
+  year = {2024},
+  journal = {北京理工大学学报},
+  volume = {44},
+  number = {8},
+  pages = {820--827},
+  doi = {10.15918/j.tbit1001-0645.2024.015},
+  language = {zh},
+  url = {https://journal.bit.edu.cn/zr/article/doi/10.15918/j.tbit1001-0645.2024.015}
 }
