@@ -4,14 +4,15 @@
 
 *Trajectory Planning for End-to-End Autonomous Driving in Dynamic Interactive Scenarios*
 
-v4 路线自 2026-11-23 启用，现聚焦本科毕业设计。在本机 RTX 5060 Laptop 和 Samsung T7 上使用既有 `nuplan_mini`（64 个结构化日志，按日志隔离训练与留出评估），从三流 SIMPL 适配、路由与灯态引导推进到动作条件动态 RPE、风险门控选轨和 LQR 双闭环。正式方案采用 G0–G4 五组。G1-Full 和 G2-Full 已冻结为配对基线，G4 推演头待训练。主对照计划在 12 个留出场景运行 CLS-NR / CLS-R。
+v4 路线自 2026-11-23 启用，现聚焦本科毕业设计。在本机 RTX 5060 Laptop 和 Samsung T7 上使用既有 `nuplan_mini`（64 个结构化日志，按日志隔离训练与留出评估），从三流 SIMPL 适配、路由与灯态引导推进到动作条件动态 RPE、风险门控选轨和 LQR 双闭环。正式方案采用 G0–G4 五组。G1-Full 和 G2-Full 已冻结为配对基线。G3 拟直接对 G2-Full 候选做硬门控、风险重排序和减速回退。G4 在此基础上加入动作条件动态 RPE 推演、时序碰撞检查与交互代价。匀速外推（CV）仅作周车预测的开环参考。主对照计划在 12 个留出场景运行 CLS-NR / CLS-R。
 
 ## 入口
 
 | 材料 | 用途 |
 | --- | --- |
-| [完整执行方案](docs/毕业论文完整执行方案.md) | 研究范围、工程交付、论文和图纸 |
+| [完整执行方案](docs/毕业论文完整执行方案及论文撰写方法.md) | 研究范围、工程交付、论文和图纸 |
 | [详细实验设计](docs/论文方向与详细实验设计.md) | 数据划分、模型、G0–G4 精简实验矩阵、闭环指标与本机算力 |
+| [开题报告初稿](docs/20261219/开题报告初稿.md) · [Word 版](docs/20261219/开题报告初稿.docx) · [交互架构图](docs/code_artifact.html) | 研究问题、分组路径与阶段性证据 |
 | [32 周排期](docs/时间项目安排_v4_nuPlan闭环路线.md) · [220 天任务](docs/逐日任务清单.md) | 学校节点、每天待做和验收证据 |
 | [参考文献与阅读顺序](docs/参考资料与阅读顺序.md) · [BibTeX](references/references.bib) | 开题 12 篇、综述补读 13 篇，另列选读与备查资料 |
 | [首轮仿真入口](experiments/nuplan_simpl/README.md) · [依赖版本](third_party/README.md) | mini、官方 IDMPlanner、LQR 接入和冒烟检查 |

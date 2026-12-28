@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1656" viewBox="0 0 1200 828">
+<title>闭环轨迹规划系统架构</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<rect x="24" y="18" width="7" height="31" rx="0" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="46" y="45" fill="#162F48" font-weight="700" font-size="30" text-anchor="start">闭环轨迹规划系统架构</text>
+<text x="1172" y="43" fill="#486075" font-weight="500" font-size="21" text-anchor="end">蓝、绿为已接通部分   /   橙、紫为拟议模块</text>
+<polyline points="24.00,68.00 1176.00,68.00" stroke="#D6E1E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<rect x="37" y="92" width="254" height="512" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="none"/>
+<rect x="37" y="92" width="254" height="80" rx="6" fill="#1D4ED8" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="37" y="157" width="254" height="16" rx="0" fill="#1D4ED8" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="164" y="126" fill="white" font-weight="700" font-size="24" text-anchor="middle">01  三流场景编码</text>
+<text x="164" y="158" fill="white" font-weight="500" font-size="20" text-anchor="middle">G1 / G2 已冻结</text>
+<rect x="331" y="92" width="254" height="512" rx="8" fill="#FFF5EA" stroke="#B9400B" stroke-width="2" stroke-dasharray="none"/>
+<rect x="331" y="92" width="254" height="80" rx="6" fill="#B9400B" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="331" y="157" width="254" height="16" rx="0" fill="#B9400B" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="458" y="126" fill="white" font-weight="700" font-size="24" text-anchor="middle">02  周车推演</text>
+<text x="458" y="158" fill="white" font-weight="500" font-size="20" text-anchor="middle">仅 G4 拟接入</text>
+<rect x="625" y="92" width="254" height="512" rx="8" fill="#F5F2FF" stroke="#6733B7" stroke-width="2" stroke-dasharray="none"/>
+<rect x="625" y="92" width="254" height="80" rx="6" fill="#6733B7" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="625" y="157" width="254" height="16" rx="0" fill="#6733B7" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="752" y="126" fill="white" font-weight="700" font-size="24" text-anchor="middle">03  风险选轨</text>
+<text x="752" y="158" fill="white" font-weight="500" font-size="20" text-anchor="middle">G3 基础规则 + G4 交互项</text>
+<rect x="919" y="92" width="254" height="512" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="2" stroke-dasharray="none"/>
+<rect x="919" y="92" width="254" height="80" rx="6" fill="#047857" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="919" y="157" width="254" height="16" rx="0" fill="#047857" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1046" y="126" fill="white" font-weight="700" font-size="24" text-anchor="middle">04  闭环执行</text>
+<text x="1046" y="158" fill="white" font-weight="500" font-size="20" text-anchor="middle">nuPlan 已接通</text>
+<rect x="47" y="191" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="164" y="223" fill="#1D4ED8" font-weight="700" font-size="23" text-anchor="middle">nuPlan 观测</text>
+<text x="164" y="257" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">动态历史与静态物</text>
+<text x="164" y="287" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">道路、路线与灯态</text>
+<polyline points="164.00,305.00 164.00,326.00" stroke="#1D4ED8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="158.35,319.29 164.00,331.00 169.65,319.29 158.35,319.29" stroke="#1D4ED8" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#1D4ED8" stroke-dasharray="none"/>
+<rect x="47" y="333" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="164" y="365" fill="#1D4ED8" font-weight="700" font-size="23" text-anchor="middle">三流编码</text>
+<text x="164" y="399" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">ActorNet · LaneNet</text>
+<text x="164" y="429" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">StaticNet</text>
+<polyline points="164.00,447.00 164.00,468.00" stroke="#1D4ED8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="158.35,461.29 164.00,473.00 169.65,461.29 158.35,461.29" stroke="#1D4ED8" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#1D4ED8" stroke-dasharray="none"/>
+<rect x="47" y="475" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="164" y="507" fill="#1D4ED8" font-weight="700" font-size="23" text-anchor="middle">对称融合与解码</text>
+<text x="164" y="541" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">4 层 SFT · 初始 RPE</text>
+<text x="164" y="571" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">6 条 Bézier 候选</text>
+<polyline points="281.00,533.00 311.00,533.00 311.00,248.00 336.00,248.00" stroke="#B9400B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="329.29,253.65 341.00,248.00 329.29,242.35 329.29,253.65" stroke="#B9400B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#B9400B" stroke-dasharray="none"/>
+<rect x="341" y="191" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="458" y="223" fill="#B9400B" font-weight="700" font-size="23" text-anchor="middle">筛选动态近邻</text>
+<text x="458" y="257" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">候选共用近邻索引</text>
+<text x="458" y="287" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">动态目标至多 8 个</text>
+<polyline points="458.00,305.00 458.00,326.00" stroke="#B9400B" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="452.35,319.29 458.00,331.00 463.65,319.29 452.35,319.29" stroke="#B9400B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#B9400B" stroke-dasharray="none"/>
+<rect x="341" y="333" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="458" y="365" fill="#B9400B" font-weight="700" font-size="23" text-anchor="middle">动作条件推演</text>
+<text x="458" y="399" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">逐步更新动态 RPE</text>
+<text x="458" y="429" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">共享 GRUCell 回归</text>
+<polyline points="458.00,447.00 458.00,468.00" stroke="#B9400B" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="452.35,461.29 458.00,473.00 463.65,461.29 452.35,461.29" stroke="#B9400B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#B9400B" stroke-dasharray="none"/>
+<rect x="341" y="475" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="458" y="507" fill="#B9400B" font-weight="700" font-size="23" text-anchor="middle">预测窗口 4 s</text>
+<text x="458" y="541" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">每 0.5 s 更新一次</text>
+<text x="458" y="571" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">输出 8 步二维位置</text>
+<polyline points="575.00,533.00 605.00,533.00 605.00,248.00 630.00,248.00" stroke="#6733B7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="623.29,253.65 635.00,248.00 623.29,242.35 623.29,253.65" stroke="#6733B7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#6733B7" stroke-dasharray="none"/>
+<rect x="635" y="191" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="752" y="223" fill="#6733B7" font-weight="700" font-size="23" text-anchor="middle">硬门控</text>
+<text x="752" y="257" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">可执行性与几何检查</text>
+<text x="752" y="287" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">G4 加时序碰撞检查</text>
+<polyline points="752.00,305.00 752.00,326.00" stroke="#6733B7" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="746.35,319.29 752.00,331.00 757.65,319.29 746.35,319.29" stroke="#6733B7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#6733B7" stroke-dasharray="none"/>
+<rect x="635" y="333" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="752" y="365" fill="#6733B7" font-weight="700" font-size="23" text-anchor="middle">风险重排序</text>
+<text x="752" y="399" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">基础代价与模仿先验</text>
+<text x="752" y="429" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">G4 加交互代价</text>
+<polyline points="752.00,447.00 752.00,468.00" stroke="#6733B7" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="746.35,461.29 752.00,473.00 757.65,461.29 746.35,461.29" stroke="#6733B7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#6733B7" stroke-dasharray="none"/>
+<rect x="635" y="475" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="752" y="507" fill="#6733B7" font-weight="700" font-size="23" text-anchor="middle">输出一条轨迹</text>
+<text x="752" y="541" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">取通过者中代价最低者</text>
+<text x="752" y="571" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">全拒绝时减速回退</text>
+<polyline points="869.00,533.00 899.00,533.00 899.00,248.00 924.00,248.00" stroke="#047857" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="917.29,253.65 929.00,248.00 917.29,242.35 917.29,253.65" stroke="#047857" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#047857" stroke-dasharray="none"/>
+<rect x="929" y="191" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1046" y="223" fill="#047857" font-weight="700" font-size="23" text-anchor="middle">世界系后轴轨迹</text>
+<text x="1046" y="257" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">保留真实当前状态</text>
+<text x="1046" y="287" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">41 点 · 间隔 0.1 s</text>
+<polyline points="1046.00,305.00 1046.00,326.00" stroke="#047857" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="1040.35,319.29 1046.00,331.00 1051.65,319.29 1040.35,319.29" stroke="#047857" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#047857" stroke-dasharray="none"/>
+<rect x="929" y="333" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1046" y="365" fill="#047857" font-weight="700" font-size="23" text-anchor="middle">LQR 跟踪</text>
+<text x="1046" y="399" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">纵向加速度与转向率</text>
+<text x="1046" y="429" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">运动学自行车模型</text>
+<polyline points="1046.00,447.00 1046.00,468.00" stroke="#047857" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="1040.35,461.29 1046.00,473.00 1051.65,461.29 1040.35,461.29" stroke="#047857" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#047857" stroke-dasharray="none"/>
+<rect x="929" y="475" width="234" height="112" rx="6" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1046" y="507" fill="#047857" font-weight="700" font-size="23" text-anchor="middle">更新交通场景</text>
+<text x="1046" y="541" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">CLS-NR 日志回放</text>
+<text x="1046" y="571" fill="#162F48" font-weight="400" font-size="21" text-anchor="middle">CLS-R 车辆响应</text>
+<path d="M 281 563 H 305 V 624 H 605 V 533" stroke="#6733B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M 599 561 L 605 547 L 611 561 Z" fill="#6733B7"/>
+<circle cx="605" cy="533" r="5" fill="#6733B7"/>
+<rect x="339" y="607" width="232" height="34" rx="6" fill="#F5F2FF" stroke="#6733B7" stroke-width="1.5"/>
+<text x="455" y="631" fill="#5523A3" font-weight="700" font-size="20" text-anchor="middle">G3 直接进入风险选轨</text>
+<polyline points="164.00,588.00 164.00,676.00 237.00,676.00" stroke="#486075" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="9 6"/>
+<rect x="237" y="653" width="607" height="46" rx="7" fill="#F3F7FA" stroke="#486075" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="357" y="684" fill="#162F48" font-weight="700" font-size="23" text-anchor="middle">G1 / G2 基线旁路</text>
+<text x="630" y="684" fill="#486075" font-weight="400" font-size="21" text-anchor="middle">按最高置信度直接进入闭环执行</text>
+<polyline points="844.00,676.00 899.00,676.00 899.00,538.00" stroke="#486075" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="9 6"/>
+<polyline points="904.65,544.71 899.00,533.00 893.35,544.71 904.65,544.71" stroke="#486075" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#486075" stroke-dasharray="none"/>
+<circle cx="899" cy="533" r="5" fill="#047857" stroke="none" stroke-width="2"/>
+<polyline points="1046.00,588.00 1046.00,733.00 15.00,733.00 15.00,248.00 42.00,248.00" stroke="#047857" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="35.29,253.65 47.00,248.00 35.29,242.35 35.29,253.65" stroke="#047857" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#047857" stroke-dasharray="none"/>
+<rect x="327" y="710" width="550" height="42" rx="0" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="602" y="740" fill="#047857" font-weight="500" font-size="22" text-anchor="middle">10 Hz 反馈自车状态与交通观测，滚动重规划</text>
+<rect x="24" y="768" width="1152" height="50" rx="4" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="40" y="801" fill="#486075" font-weight="500" font-size="21" text-anchor="start">G0 独立使用 IDMPlanner。G3、G4 均复用冻结的 G2。CV 仅作开环预测参考，不参与闭环选轨。</text>
+</g></svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1500" viewBox="0 0 1200 750">
+<title>研究流程与各阶段的判断依据</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<rect x="24" y="18" width="7" height="31" rx="0" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="46" y="45" fill="#162F48" font-weight="700" font-size="30" text-anchor="start">研究流程与各阶段的判断依据</text>
+<text x="1172" y="43" fill="#486075" font-weight="500" font-size="21" text-anchor="end">进展截至 2026 年 12 月 19 日</text>
+<polyline points="24.00,68.00 1176.00,68.00" stroke="#D6E1E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="110" y="111" fill="#486075" font-weight="500" font-size="22" text-anchor="start">研究阶段</text>
+<text x="355" y="111" fill="#486075" font-weight="500" font-size="22" text-anchor="start">主要工作</text>
+<text x="794" y="111" fill="#486075" font-weight="500" font-size="22" text-anchor="start">判断依据</text>
+<rect x="94" y="131" width="1080" height="94" rx="5" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="55.00,200.00 55.00,255.00" stroke="#486075" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="49.35,248.29 55.00,260.00 60.65,248.29 49.35,248.29" stroke="#486075" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#486075" stroke-dasharray="none"/>
+<circle cx="55" cy="176" r="22" fill="#00786D" stroke="#00786D" stroke-width="2"/>
+<text x="55" y="184" fill="white" font-weight="700" font-size="23" text-anchor="middle">1</text>
+<text x="110" y="172" fill="#162F48" font-weight="700" font-size="24" text-anchor="start">数据与接口</text>
+<text x="110" y="206" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">已完成</text>
+<text x="355" y="171" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">按日志划分训练与开发数据</text>
+<text x="355" y="205" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">验证坐标变换与 LQR 跟踪</text>
+<text x="794" y="171" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">跨集时间窗无重叠</text>
+<text x="794" y="205" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">直行、圆弧与刹停用例</text>
+<polyline points="55.00,310.00 55.00,365.00" stroke="#486075" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<polyline points="49.35,358.29 55.00,370.00 60.65,358.29 49.35,358.29" stroke="#486075" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#486075" stroke-dasharray="none"/>
+<circle cx="55" cy="286" r="22" fill="#00786D" stroke="#00786D" stroke-width="2"/>
+<text x="55" y="294" fill="white" font-weight="700" font-size="23" text-anchor="middle">2</text>
+<text x="110" y="282" fill="#162F48" font-weight="700" font-size="24" text-anchor="start">配对基线</text>
+<text x="110" y="316" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">已完成</text>
+<text x="355" y="281" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">同预算训练 G1 / G2</text>
+<text x="355" y="315" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">冻结权重，复核 3 场双闭环</text>
+<text x="794" y="281" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">开环误差与逐场官方分数</text>
+<text x="794" y="315" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">同快照覆盖率与错选率</text>
+<rect x="94" y="351" width="1080" height="94" rx="5" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="55.00,420.00 55.00,475.00" stroke="#486075" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<polyline points="49.35,468.29 55.00,480.00 60.65,468.29 49.35,468.29" stroke="#486075" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#486075" stroke-dasharray="none"/>
+<circle cx="55" cy="396" r="22" fill="white" stroke="#97570C" stroke-width="2"/>
+<text x="55" y="404" fill="#97570C" font-weight="700" font-size="23" text-anchor="middle">3</text>
+<text x="110" y="392" fill="#162F48" font-weight="700" font-size="24" text-anchor="start">G4 周车推演</text>
+<text x="110" y="426" fill="#97570C" font-weight="500" font-size="20" text-anchor="start">计划开展</text>
+<text x="355" y="391" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">冻结 G2，训练动态 RPE 推演头</text>
+<text x="355" y="425" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">开环以 CV 为预测参考</text>
+<text x="794" y="391" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">1 / 2 / 4 s 事实预测误差</text>
+<text x="794" y="425" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">候选置换与动作敏感性</text>
+<polyline points="55.00,530.00 55.00,585.00" stroke="#486075" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<polyline points="49.35,578.29 55.00,590.00 60.65,578.29 49.35,578.29" stroke="#486075" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#486075" stroke-dasharray="none"/>
+<circle cx="55" cy="506" r="22" fill="white" stroke="#97570C" stroke-width="2"/>
+<text x="55" y="514" fill="#97570C" font-weight="700" font-size="23" text-anchor="middle">4</text>
+<text x="110" y="502" fill="#162F48" font-weight="700" font-size="24" text-anchor="start">风险选轨</text>
+<text x="110" y="536" fill="#97570C" font-weight="500" font-size="20" text-anchor="start">计划开展</text>
+<text x="355" y="501" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">G3 硬门控、风险重排序与回退</text>
+<text x="355" y="535" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">G4 增加时序碰撞检查与交互代价</text>
+<text x="794" y="501" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">三场联调，核对拒绝与回退</text>
+<text x="794" y="535" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">候选覆盖、排名与跟踪偏差</text>
+<rect x="94" y="571" width="1080" height="94" rx="5" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="55" cy="616" r="22" fill="white" stroke="#97570C" stroke-width="2"/>
+<text x="55" y="624" fill="#97570C" font-weight="700" font-size="23" text-anchor="middle">5</text>
+<text x="110" y="612" fill="#162F48" font-weight="700" font-size="24" text-anchor="start">主对照与归因</text>
+<text x="110" y="646" fill="#97570C" font-weight="500" font-size="20" text-anchor="start">计划开展</text>
+<text x="355" y="611" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">冻结 12 场清单及评分规则</text>
+<text x="355" y="645" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">运行 5 组双闭环，另做门控消融</text>
+<text x="794" y="611" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">逐场分差、通行代价与失败</text>
+<text x="794" y="645" fill="#162F48" font-weight="400" font-size="22" text-anchor="start">推理时延与显存峰值</text>
+<rect x="24" y="690" width="1152" height="50" rx="4" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="40" y="723" fill="#486075" font-weight="500" font-size="21" text-anchor="start">开发场景用于定位问题。主对照将分列 3 个开发场景与其余 9 场，保留失败、缺测和有效零分。</text>
+</g></svg>

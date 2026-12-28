@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1142" viewBox="0 0 1200 571">
+<title>自车动作如何影响周车预测</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<rect x="24" y="18" width="7" height="31" rx="0" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="46" y="45" fill="#162F48" font-weight="700" font-size="30" text-anchor="start">自车动作如何影响周车预测</text>
+<text x="1172" y="43" fill="#486075" font-weight="500" font-size="21" text-anchor="end">G4 设计示意   /   非实测轨迹</text>
+<polyline points="24.00,68.00 1176.00,68.00" stroke="#D6E1E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="30" y="112" fill="#162F48" font-weight="700" font-size="25" text-anchor="start">同一初态，两条自车候选</text>
+<text x="578" y="112" fill="#162F48" font-weight="700" font-size="25" text-anchor="start">同一目标，逐步更新相对位置</text>
+<polyline points="543.00,94.00 543.00,484.00" stroke="#D6E1E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<rect x="26" y="140" width="487" height="135" rx="7" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="27" y="202" width="485" height="52" rx="0" fill="#DFE8EE" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="341" y="141" width="52" height="133" rx="0" fill="#DFE8EE" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="30.00,229.00 507.00,229.00" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="9 9"/>
+<polyline points="367.00,142.00 367.00,272.00" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="9 9"/>
+<text x="39" y="176" fill="#162F48" font-weight="700" font-size="22" text-anchor="start">候选 A   减速</text>
+<rect x="62" y="216" width="44" height="24" rx="4" fill="white" stroke="#2A5AA4" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="108.00,228.00 204.00,228.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="197.29,233.65 209.00,228.00 197.29,222.35 197.29,233.65" stroke="#2A5AA4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#2A5AA4" stroke-dasharray="none"/>
+<rect x="213" y="216" width="44" height="24" rx="4" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="242.00,219.00 242.00,236.00" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<rect x="355" y="148" width="24" height="44" rx="4" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="360.00,178.00 374.00,178.00" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="356.00,180.00 235.00,216.00" stroke="#B34421" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 5"/>
+<text x="393" y="178" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">周车</text>
+<text x="393" y="235" fill="#486075" font-weight="400" font-size="20" text-anchor="start">冲突区</text>
+<rect x="26" y="324" width="487" height="135" rx="7" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="27" y="386" width="485" height="52" rx="0" fill="#DFE8EE" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="341" y="325" width="52" height="133" rx="0" fill="#DFE8EE" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="30.00,413.00 507.00,413.00" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="9 9"/>
+<polyline points="367.00,326.00 367.00,456.00" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="9 9"/>
+<text x="39" y="360" fill="#162F48" font-weight="700" font-size="22" text-anchor="start">候选 B   继续行驶</text>
+<rect x="62" y="400" width="44" height="24" rx="4" fill="white" stroke="#2A5AA4" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="108.00,412.00 311.00,412.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="304.29,417.65 316.00,412.00 304.29,406.35 304.29,417.65" stroke="#2A5AA4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#2A5AA4" stroke-dasharray="none"/>
+<rect x="320" y="400" width="44" height="24" rx="4" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="349.00,403.00 349.00,420.00" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<rect x="355" y="332" width="24" height="44" rx="4" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="360.00,362.00 374.00,362.00" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="356.00,364.00 342.00,400.00" stroke="#B34421" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 5"/>
+<text x="393" y="362" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">周车</text>
+<text x="393" y="419" fill="#486075" font-weight="400" font-size="20" text-anchor="start">冲突区</text>
+<text x="35" y="497" fill="#486075" font-weight="400" font-size="21" text-anchor="start">蓝色为自车，橙色虚线表示相对位置关系。</text>
+<rect x="579" y="145" width="493" height="91" rx="6" fill="#FFF5E6" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="599" y="181" fill="#B34421" font-weight="700" font-size="24" text-anchor="start">计算动态相对位置编码</text>
+<text x="599" y="216" fill="#162F48" font-weight="400" font-size="21" text-anchor="start">候选当前位姿与周车上一步位置</text>
+<polyline points="825.00,237.00 825.00,260.00" stroke="#B34421" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="819.35,253.29 825.00,265.00 830.65,253.29 819.35,253.29" stroke="#B34421" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#B34421" stroke-dasharray="none"/>
+<rect x="579" y="266" width="493" height="91" rx="6" fill="#FFF5E6" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="599" y="302" fill="#B34421" font-weight="700" font-size="24" text-anchor="start">更新共享 GRU 的隐状态</text>
+<text x="599" y="337" fill="#162F48" font-weight="400" font-size="21" text-anchor="start">输入相对位置编码与自车动作增量</text>
+<polyline points="825.00,358.00 825.00,381.00" stroke="#B34421" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<polyline points="819.35,374.29 825.00,386.00 830.65,374.29 819.35,374.29" stroke="#B34421" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#B34421" stroke-dasharray="none"/>
+<rect x="579" y="387" width="493" height="91" rx="6" fill="#FFF5E6" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="599" y="423" fill="#B34421" font-weight="700" font-size="24" text-anchor="start">预测周车下一位置</text>
+<text x="599" y="458" fill="#162F48" font-weight="400" font-size="21" text-anchor="start">线性层回归场景坐标系下的二维坐标</text>
+<polyline points="1073.00,433.00 1114.00,433.00 1114.00,191.00 1078.00,191.00" stroke="#B34421" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 5"/>
+<polyline points="1084.71,185.35 1073.00,191.00 1084.71,196.65 1084.71,185.35" stroke="#B34421" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="#B34421" stroke-dasharray="none"/>
+<rect x="1080" y="267" width="93" height="80" rx="0" fill="white" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1124" y="298" fill="#97570C" font-weight="500" font-size="21" text-anchor="middle">循环</text>
+<text x="1124" y="332" fill="#97570C" font-weight="500" font-size="21" text-anchor="middle">8 步</text>
+<rect x="24" y="511" width="1152" height="50" rx="4" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="40" y="544" fill="#486075" font-weight="500" font-size="21" text-anchor="start">两条候选共享初始观测和推演参数。预测随候选变化只能说明模型对动作敏感，真实让行行为仍然未知。</text>
+</g></svg>

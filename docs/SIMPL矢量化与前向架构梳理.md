@@ -2,7 +2,7 @@
 
 这份文档梳理 `experiments/nuplan_simpl/` 与上游 `third_party/SIMPL/` 的现有代码结构，帮你快速看清：**一帧 nuPlan 仿真数据是怎么变成张量喂进 SIMPL 网络的，以及自车五次 Bézier 候选如何接入 nuPlan 闭环。**
 
-**分组口径。** `ablation_mode in ("B1", "B2", "B3")` 是代码中的车道通道掩码。G1 对应已验收的 B1；G2 使用 B3，G3/G4 共享冻结的 G2 及 B3 输入。G1 与 G2 使用同一份三流缓存，B2 仅保留为通道掩码及单测覆盖。以下正文描述现有提议和跟踪链路，G3/G4 尚待实现与验收。
+**分组口径。** `ablation_mode in ("B1", "B2", "B3")` 是代码中的车道通道掩码。G1 对应已验收的 B1；G2 使用 B3，G3/G4 共享冻结的 G2 及 B3 输入。G1 与 G2 使用同一份三流缓存，B2 仅保留为通道掩码及单测覆盖。以下正文描述现有提议和跟踪链路，G3/G4 尚待实现与验收。拟议 G3 将 G2-Full 的六条候选直接送入硬门控、风险重排序与回退模块。仅 G4 通过动态 RPE 和 GRUCell 推演近邻未来位置，供时序碰撞检查与交互代价计算使用。CV 仅作开环预测参考。
 
 - **当前已完成**：单帧场景矢量化分成动态 Actor 历史、Map（含路由与灯态）和 Static（当帧障碍）三流 → NPZ v2 特征缓存 → 去 Padding 打包与静态相对位姿编码（RPE）→ `NuPlanSimpl` 三流融合，动态 Actor 解码，自车提取 6 条 Bézier 候选与概率 → Top-1 选轨 → `InterpolatedTrajectory` → 官方 LQR 闭环。在线推理前可应用 B1/B2/B3 掩码。
 - **监督训练链路**：`dataset.py` 对 mini 日志分层隔离，复用在线矢量化，另存未来 0.5–4.0 s 自车后轴 GT；`loss.py` 对五次 Bézier 在精确物理时间栅格做 FP32 WTA 监督；`train.py` 在训练和验证侧应用相同消融并导出 CPU checkpoint。GT 不传入模型。运行结果见 [mini B1 验收](20261208/mini_B1训练与双闭环失效诊断验收.md)。

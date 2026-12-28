@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1354" viewBox="0 0 1200 677">
+<title>同一场景下的官方评分与有责碰撞</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<rect x="24" y="18" width="7" height="31" rx="0" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="46" y="45" fill="#162F48" font-weight="700" font-size="30" text-anchor="start">同一场景下的官方评分与有责碰撞</text>
+<text x="1172" y="43" fill="#486075" font-weight="500" font-size="21" text-anchor="end">3 场 × 2 种交通模式 × 2 组</text>
+<polyline points="24.00,68.00 1176.00,68.00" stroke="#D6E1E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<rect x="873" y="99" width="40" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="929" y="113" fill="#2A5AA4" font-weight="700" font-size="20" text-anchor="start">G1-Full</text>
+<rect x="1036" y="99" width="40" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1092" y="113" fill="#00786D" font-weight="700" font-size="20" text-anchor="start">G2-Full</text>
+<text x="318" y="152" fill="#162F48" font-weight="700" font-size="23" text-anchor="middle">总分 ↑</text>
+<text x="655" y="152" fill="#162F48" font-weight="700" font-size="23" text-anchor="middle">路线进度分 ↑</text>
+<text x="1000" y="152" fill="#162F48" font-weight="700" font-size="23" text-anchor="middle">有责碰撞对象数 ↓</text>
+<rect x="24" y="175" width="92" height="205" rx="5" fill="#EDF4FF" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="70" y="268" fill="#162F48" font-weight="700" font-size="22" text-anchor="middle">CLS</text>
+<text x="70" y="300" fill="#162F48" font-weight="700" font-size="23" text-anchor="middle">NR</text>
+<text x="132" y="215" fill="#162F48" font-weight="500" font-size="22" text-anchor="start">直行</text>
+<rect x="216" y="189" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="189" width="173.6187380869684" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="429" y="203" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.8725</text>
+<rect x="549" y="189" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="189" width="197.37996187829887" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="203" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.9919</text>
+<rect x="882" y="189" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="189" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="882.00,189.00 882.00,203.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="1095" y="203" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0</text>
+<rect x="216" y="215" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="215" width="169.0497636438949" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="429" y="229" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.8495</text>
+<rect x="549" y="215" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="215" width="182.75924366046365" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="229" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.9184</text>
+<rect x="882" y="215" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="215" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="882.00,215.00 882.00,229.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="1095" y="229" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0</text>
+<polyline points="130.00,244.00 1168.00,244.00" stroke="#D6E1E8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="132" y="285" fill="#162F48" font-weight="500" font-size="22" text-anchor="start">左转</text>
+<rect x="216" y="259" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="259" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,259.00 216.00,273.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="273" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="259" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="259" width="62.77564382182615" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="273" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.3155</text>
+<rect x="882" y="259" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="259" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="882.00,259.00 882.00,273.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="1095" y="273" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0</text>
+<rect x="216" y="285" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="285" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,285.00 216.00,299.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="299" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="285" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="285" width="61.22790998986962" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="299" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.3077</text>
+<rect x="882" y="285" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="285" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="882.00,285.00 882.00,299.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="1095" y="299" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0</text>
+<polyline points="130.00,314.00 1168.00,314.00" stroke="#D6E1E8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="132" y="355" fill="#162F48" font-weight="500" font-size="22" text-anchor="start">换道</text>
+<rect x="216" y="329" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="329" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,329.00 216.00,343.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="343" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="329" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="329" width="147.78488655612173" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="343" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.7426</text>
+<rect x="882" y="329" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="329" width="33.166666666666664" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="343" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">4</text>
+<rect x="216" y="355" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="355" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,355.00 216.00,369.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="369" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="355" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="355" width="199.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="369" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">1.0000</text>
+<rect x="882" y="355" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="355" width="199.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="369" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">24</text>
+<rect x="24" y="398" width="92" height="205" rx="5" fill="#E6F6F2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="70" y="491" fill="#162F48" font-weight="700" font-size="22" text-anchor="middle">CLS</text>
+<text x="70" y="523" fill="#162F48" font-weight="700" font-size="23" text-anchor="middle">R</text>
+<text x="132" y="438" fill="#162F48" font-weight="500" font-size="22" text-anchor="start">直行</text>
+<rect x="216" y="412" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="412" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,412.00 216.00,426.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="426" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="412" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="412" width="197.63464143772165" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="426" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.9931</text>
+<rect x="882" y="412" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="412" width="8.291666666666666" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="426" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">1</text>
+<rect x="216" y="438" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="438" width="169.13920441710826" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="429" y="452" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.8499</text>
+<rect x="549" y="438" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="438" width="183.04545413474642" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="452" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.9198</text>
+<rect x="882" y="438" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="438" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="882.00,438.00 882.00,452.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="1095" y="452" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0</text>
+<polyline points="130.00,467.00 1168.00,467.00" stroke="#D6E1E8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="132" y="508" fill="#162F48" font-weight="500" font-size="22" text-anchor="start">左转</text>
+<rect x="216" y="482" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="482" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,482.00 216.00,496.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="496" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="482" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="482" width="62.508138400887375" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="496" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.3141</text>
+<rect x="882" y="482" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="482" width="8.291666666666666" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="496" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">1</text>
+<rect x="216" y="508" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="508" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,508.00 216.00,522.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="522" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="508" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="508" width="61.895830102071216" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="522" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.3110</text>
+<rect x="882" y="508" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="508" width="8.291666666666666" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="522" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">1</text>
+<polyline points="130.00,537.00 1168.00,537.00" stroke="#D6E1E8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="132" y="578" fill="#162F48" font-weight="500" font-size="22" text-anchor="start">换道</text>
+<rect x="216" y="552" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="552" width="0.0" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,552.00 216.00,566.00" stroke="#2A5AA4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="566" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="552" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="552" width="134.42459000268127" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="566" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">0.6755</text>
+<rect x="882" y="552" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="552" width="41.458333333333336" height="14" rx="2" fill="#2A5AA4" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="566" fill="#2A5AA4" font-weight="500" font-size="20" text-anchor="start">5</text>
+<rect x="216" y="578" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="216" y="578" width="0.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<polyline points="216.00,578.00 216.00,592.00" stroke="#00786D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="none"/>
+<text x="429" y="592" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">0.0000</text>
+<rect x="549" y="578" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="549" y="578" width="199.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="762" y="592" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">1.0000</text>
+<rect x="882" y="578" width="199" height="14" rx="2" fill="#E8EEF2" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="882" y="578" width="199.0" height="14" rx="2" fill="#00786D" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1095" y="592" fill="#00786D" font-weight="500" font-size="20" text-anchor="start">24</text>
+<rect x="24" y="617" width="1152" height="50" rx="4" fill="#F3F7FA" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="40" y="650" fill="#486075" font-weight="500" font-size="21" text-anchor="start">每行上方为 G1，下方为 G2。分数范围为 0 至 1，碰撞按同一场景内不同对象计数。所有零分均为有效评分。</text>
+</g></svg>

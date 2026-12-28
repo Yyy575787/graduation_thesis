@@ -67,7 +67,7 @@
           面向动态交互的端到端自动驾驶轨迹规划研究
         </h1>
         <p class="text-xs text-slate-500 hidden md:block truncate">
-          G0–G4 本科毕设系统设计图 · 点击任意模块查看输入/输出张量与公式 · 支持拖拽平移与滚轮缩放
+          G0 独立使用 IDMPlanner · G1 / G2 已冻结 · <a class="text-indigo-700 underline" href="20261219/source/svg/03-architecture.svg" target="_blank" rel="noopener">查看 G3 / G4 分支图</a>
         </p>
       </div>
     </div>
@@ -75,13 +75,13 @@
     <!-- 中间架构模式切换胶囊 -->
     <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shadow-inner overflow-x-auto max-w-full">
       <button id="mode-full" data-mode="full" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm whitespace-nowrap">
-        G4 完整方案（含硬门控）
+        G4 拟议方案（含硬门控）
       </button>
       <button id="mode-core" data-mode="core" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
         G4 硬门控消融
       </button>
       <button id="mode-baseline" data-mode="baseline" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
-        G2 SIMPL-Plan 基线
+        G1 / G2 全量基线
       </button>
     </div>
 
@@ -207,15 +207,15 @@
         {
           id: 'stage1',
           title: 'Stage 1 · 结构化场景编码与静态融合',
-          subtitle: '共享底座 · Actor / Map / Static 三流矢量化',
+          subtitle: 'Actor / Map / Static 三流编码 · G1 / G2 已冻结',
           x: 28, y: 88, w: 412, h: 576,
           fill: '#EFF6FF', border: '#2563EB', headerBg: '#1D4ED8', badgeBg: '#DBEAFE', badgeText: '#1E40AF',
           activeModes: ['full', 'core', 'baseline']
         },
         {
           id: 'stage2',
-          title: 'Stage 2 · 动态 RPE 周车推演',
-          subtitle: '接收 Stage 1 候选 · 按自车候选动作推演',
+          title: 'Stage 2 · 周车条件推演（仅 G4）',
+          subtitle: 'G3 从 G2 提议头直达阶段 3 · CV 仅作开环预测参考',
           x: 468, y: 88, w: 600, h: 576,
           fill: '#FFF7ED', border: '#EA580C', headerBg: '#C2410C', badgeBg: '#FFEDD5', badgeText: '#9A3412',
           activeModes: ['full', 'core'],
@@ -223,8 +223,8 @@
         },
         {
           id: 'stage3',
-          title: 'Stage 3 · 未来交互评价与轨迹选择',
-          subtitle: 'G3 / G4 共用几何门控与多目标打分',
+          title: 'Stage 3 · 风险选轨与回退',
+          subtitle: 'G3 基础门控与重排 · G4 增加时序检查及交互代价',
           x: 1100, y: 88, w: 408, h: 576,
           fill: '#F5F3FF', border: '#7C3AED', headerBg: '#6D28D9', badgeBg: '#EDE9FE', badgeText: '#5B21B6',
           activeModes: ['full', 'core']
@@ -232,7 +232,7 @@
         {
           id: 'stage4',
           title: 'Stage 4 · nuPlan 闭环跟踪与反馈',
-          subtitle: '规控耦合闭环执行与动力学仿真',
+          subtitle: 'LQR 跟踪与运动学仿真 · 基线已接通',
           x: 1540, y: 88, w: 344, h: 576,
           fill: '#ECFDF5', border: '#059669', headerBg: '#047857', badgeBg: '#D1FAE5', badgeText: '#065F46',
           activeModes: ['full', 'core', 'baseline']
@@ -281,8 +281,8 @@
           activeModes: ['full', 'core', 'baseline'],
           inputs: 'Map 折线与语义特征 [B, Nm, 10, 13]',
           outputs: '地图拓扑特征 F_map ∈ ℝ^[B, Nm, D]',
-          formula: 'F_map = PointNet_MLP([p_local, v_dir, is_on_route, TL_onehot])',
-          desc: '在折线局部坐标系下编码车道中心线几何形状、拓扑连接方向、导航路由归属掩码以及信号灯通行规则，实现几何拓扑与交通规则的统一矢量化表征。'
+          formula: 'F_map = LaneNet([mid_xy, unit_dir, length, lane_type, is_on_route, TL_onehot, light_valid])',
+          desc: '在折线局部坐标系下编码车道与连接道。G1（B1）将路线归属、四种灯态和灯态有效位同时置零，G2（B3）保留这些通道。输入当帧灯态不能替代独立的红灯通行检查。'
         },
         {
           id: 'static_encoder',
@@ -316,52 +316,52 @@
         // --- Baseline Bypass Node ---
         {
           id: 'baseline_decoder',
-          stage: '对照基线 · G2 SIMPL-Plan',
+          stage: '冻结基线 · G1-Full / G2-Full',
           stageColor: 'slate',
-          title: 'SIMPL-Plan 语义模仿规划基线',
+          title: 'G1-Full / G2-Full · 置信度选轨',
           subtitle: '跳过未来动态推演 · 直接回归连续轨迹并按模仿置信度选轨',
           x: 572, y: 696, w: 460, h: 86,
           fill: '#F8FAFC', border: '#64748B', accent: '#475569',
           isDashed: true,
           activeModes: ['baseline'],
           inputs: '静态融合自车特征 H_ego^(0) ∈ ℝ^[B, 1, D]',
-          outputs: 'K=6 候选轨迹 [B, K, T, 3] → 取 argmax(p_imit) 输出 τ_base',
-          formula: 'τ_base = τ^(k*),  k* = argmax_k p_imit^(k),  L_base = L_WTA + λ L_cls',
-          desc: 'SIMPL-Plan 语义模仿规划基线（G2，注入路由与灯态，代码模式 B3；无路由前导基线为 G1）。跳过动态 RPE 交互推演与安全门控，仅按模仿置信度 Top-1 选轨。'
+          outputs: '控制点 [B, 6, 6, 2] 与置信度 [B, 6] → Top-1 → 41 点世界系后轴轨迹',
+          formula: 'k* = argmax_k p_imit^(k)；L = L_reg + 0.2 L_yaw + 0.4 L_cls + 0.5 L_start',
+          desc: 'G1（B1）屏蔽路线和灯态，G2（B3）保留两者。均用 19,616 帧训练 12 轮，按 1,024 帧快验 Top-1 ADE 选择第 12 轮。两组都输出 6 条五次 Bézier 曲线，每条有 6 个二维控制点。在线选择最高置信度候选，预测非有限时生成减速参考。'
         },
 
         // --- Stage 2 ---
         {
           id: 'proposal_head',
-          stage: 'Stage 1 · G2 候选提议',
+          stage: '阶段衔接 · 冻结 G2-Full',
           stageColor: 'orange',
-          title: '多模态轨迹提议头',
+          title: 'G2-Full 提议头（已冻结）',
           subtitle: 'K=6 · 五次 Bézier · T=8（0.5–4.0 s）',
           x: 488, y: 152, w: 272, h: 126,
           fill: '#FFFFFF', border: '#F97316', accent: '#EA580C',
           activeModes: ['full', 'core'],
           inputs: 'H_ego^(0) ∈ ℝ^[B, 1, D]',
-          outputs: 'τ_ego^(k) ∈ ℝ^[B, K, T, 3] (x, y, θ)  |  模仿先验 p_imit^(k)',
-          formula: '{τ_ego^(k), p_imit^(k)}_{k=1}^K = MLP_prop(H_ego^(0)),  K=6, T=8 (4.0s, Δt=0.5s; 五次 Bézier 连续曲线)',
-          desc: '冻结 G2 的提议器，为 G3/G4 提供 K=6 条连续候选。T=8 表示 0.5 至 4.0 s 的推演采样，不含当前帧；不能假定每条模态对应固定驾驶意图。'
+          outputs: '控制点 [B,K,6,2] 和概率 [B,K]，拟按 0.5 s 采样得到位姿 [B,K,8,3]',
+          formula: 'P, p_imit = ego_bezier_predictions(model, features)；τ_k(t) = Bézier(P_k, t / 4 s)',
+          desc: '冻结 G2-Full 提议器，输出 K=6 条连续候选。G3 将候选直接送入阶段 3，G4 先按候选推演周车。T=8 表示 0.5 至 4.0 s 的推演采样，不含当前帧；不能假定每条模态对应固定驾驶意图。'
         },
         {
           id: 'topm_filter',
-          stage: 'Stage 2 · 核心创新 (世界模型)',
+          stage: 'Stage 2 · G4 动作条件推演',
           stageColor: 'orange',
           title: 'Top-M 交互目标筛选',
-          subtitle: '锁定关键博弈周车以控制显存开销',
+          subtitle: '仅 G4 筛选至多 8 个动态近邻',
           x: 776, y: 152, w: 272, h: 126,
           fill: '#FFFFFF', border: '#F97316', accent: '#EA580C',
           activeModes: ['full', 'core'],
           inputs: 'H_agents^(0) ∈ ℝ^[B, Na-1, D] 及 t=0 相对运动状态',
-          outputs: '关键交互周车特征 H_topM^(0) ∈ ℝ^[B, M, D] (M=8)',
+          outputs: '近邻动态目标特征 H_topM^(0) ∈ ℝ^[B, M, D]（M ≤ 8）',
           formula: 'Idx_M = TopM_min( ||p_j^0 - p_ego^0||_2 - α · v_rel )',
           desc: '静态路障已分流至 Stage 1 的 Static Encoder，H_agents^(0) 仅含非自车动态参与者。拟按距离与相对接近速度筛选至多 M=8 个目标，在 [B, K, M, D] 上做动态推演；静态障碍不进入 Top-M。'
         },
         {
           id: 'dynamic_rpe_loop',
-          stage: 'Stage 2 · 核心创新 (世界模型)',
+          stage: 'Stage 2 · G4 动作条件推演',
           stageColor: 'orange',
           title: '逐步动态 RPE 潜空间推演循环 (t = 1 ... T)',
           subtitle: '假设位姿更新 → Dynamic RPE 重算 → GRU 状态转移 → 周车条件响应解码',
@@ -371,39 +371,39 @@
           inputs: 'τ_ego^(k) [B, K, T, 3],  H_ego^(0),  H_topM^(0) [B, M, D]',
           outputs: '周车场景系条件轨迹 [B, K, M, T, 2] (x̂, ŷ; SmoothL1/Huber 回归)',
           formula: 'RPE_{k,t} = Encode(p_ego^(k,t), p̂_agent^(k,t-1));  H_{k,t} = GRUCell(H_{k,t-1}, [Δego_{k,t}, RPE_{k,t}])',
-          desc: 'G4 拟在每个时步用自车候选位姿与周车上一预测位姿重算动态 RPE，结合自车动作增量用共享 GRUCell 更新状态，线性头回归二维位置。带掩码的 SmoothL1/Huber 仅用日志事实动作监督；G3 对同一批目标使用匀速外推。'
+          desc: 'G4 拟在每个时步用自车候选位姿与周车上一预测位姿重算动态 RPE，结合自车动作增量用共享 GRUCell 更新状态，线性头回归二维位置。训练以日志事实动作和有效周车位置监督，采用带掩码的 Huber 损失。G3 跳过本阶段。CV 仅用于开环对照周车预测误差。'
         },
 
         // --- Stage 3 ---
         {
           id: 'interaction_evaluator',
-          stage: 'Stage 3 · 交互打分与选轨',
+          stage: 'Stage 3 · 候选规划代价',
           stageColor: 'purple',
-          title: '交互感知多目标评价器',
-          subtitle: '安全裕度/TTC 代理 · 进度 · 舒适度 · 模仿先验',
+          title: '规划代价与风险重排序',
+          subtitle: 'G3 使用基础代价，G4 增加交互代价',
           x: 1120, y: 152, w: 368, h: 224,
           fill: '#FFFFFF', border: '#8B5CF6', accent: '#7C3AED',
           activeModes: ['full', 'core'],
-          inputs: '周车预测轨迹、固定几何裕度、自车候选、路由及地图',
-          outputs: '多目标子分 (S_risk, S_Prog, S_Comf, S_Imit) 与综合得分 S_total^(k)',
-          formula: 'S_total^(k) = w₁ S_risk^(k) + w₂ S_Prog^(k) + w₃ S_Comf^(k) + w₄ log p_imit^(k)',
-          desc: 'G3/G4 共用软评分：路由推进弧长、安全裕度或 TTC 代理、舒适度和模仿对数先验。代理量不是官方 TTC；DAC 属于几何门控。'
+          inputs: '自车候选、模仿置信度、路由、地图与当前观测。仅 G4 增加动作条件周车预测。',
+          outputs: '各候选的基础代价 J₃(k) 或含交互项的 J₄(k)，以及各项明细',
+          formula: 'J₃ = wᵣ C_route + wₚ C_progress + w_c C_comfort + w_d C_clearance − wᵢ log(pₖ + ε)    J₄ = J₃ + wₐ C_interaction',
+          desc: 'G3 惩罚路线偏差、推进不足、运动不舒适和净距不足，保留模仿先验。净距取自静态物和当帧近场检查。G4 沿用基础项与权重，另按预测时序净距计算交互代价。只在通过门控的候选中重排。'
         },
         {
           id: 'risk_gate',
-          stage: 'Stage 3 · 共用风险门控',
+          stage: 'Stage 3 · 硬门控与回退',
           stageColor: 'purple',
           title: '硬门控与回退',
-          subtitle: '过滤碰撞或越界候选 · 通过后按分选轨',
+          subtitle: '剔除违规候选 · 在通过者中选代价最低的轨迹',
           x: 1120, y: 412, w: 368, h: 232,
           fill: '#FAF5FF', border: '#7C3AED', accent: '#6D28D9',
           isDashed: true,
           isOptional: true,
           activeModes: ['full'],
-          inputs: '自车候选、得分、可行驶区和静态/动态障碍几何检查',
-          outputs: '通过门控的最高分连续轨迹 τ*；若无有效候选则减速回退',
-          formula: '𝕀_pass^(k) = 𝕀(DAC ∧ ¬C_static ∧ ¬C_dynamic),  k* = argmax_{k: 𝕀_pass^(k)=1} S_total^(k)',
-          desc: 'G3（CV 外推）与 G4（动作条件动态 RPE）共用 DAC、静态障碍与固定裕度动态碰撞门控、重排和回退。全拒绝或无有限有效轨迹时沿当前航向以 2.0 m/s² 为目标减速，并记录 fallback_reason；回退不保证无碰撞。use_hard_gate=False 仅供仿真消融，保留输入校验和评分。'
+          inputs: '自车候选、规划代价、道路边界、静态物与当帧近场目标。仅 G4 加入周车预测包围盒。',
+          outputs: '通过者中代价最低的连续轨迹 τ*。无有效候选时减速回退。',
+          formula: 'F₃ = 通过基础检查的候选集，F₄ = F₃ 中无预测时序冲突的候选集。非空时 k* = argmin_{k ∈ F_g} J_g(k)',
+          desc: 'G3 检查数值、运动可执行性、可行驶区、静态物及当帧近场目标，不推演周车。G4 增加固定裕度的时序碰撞检查，未推演的近场目标仍做基础检查。全拒绝或无有限有效候选时以 2.0 m/s² 为目标减速并记录 fallback_reason，仍可能碰撞或越界。G4 仿真消融仅关闭地图与碰撞硬拒绝。'
         },
 
         // --- Stage 4 ---
@@ -425,14 +425,14 @@
           id: 'vehicle_dynamics',
           stage: 'Stage 4 · 闭环规控执行',
           stageColor: 'emerald',
-          title: '单轨车辆动力学与仿真环境',
+          title: '运动学自行车模型与仿真环境',
           subtitle: 'Kinematic Bicycle Model · CLS-NR / CLS-R (IDM)',
           x: 1560, y: 412, w: 304, h: 232,
           fill: '#FFFFFF', border: '#10B981', accent: '#047857',
           activeModes: ['full', 'core', 'baseline'],
           inputs: '控制指令 u_t = [a_t, dδ_t/dt]^T  |  场景交通流配置 (CLS-NR / CLS-R)',
-          outputs: '下一帧自车与周车真实闭环状态 (10Hz 反馈至 Stage 1)',
-          formula: 'ẋ = v cos(θ + β),  ẏ = v sin(θ + β),  θ̇ = (v / L) sin(β)',
+          outputs: '下一帧自车状态与交通观测（10 Hz 反馈至 Stage 1）',
+          formula: 'ẋ = v cos θ,  ẏ = v sin θ,  θ̇ = v tan δ / L（后轴参考点）',
           desc: '基于单轨自行车运动学模型更新自车物理位姿；支持非响应式 (CLS-NR) 与搭载 IDM 智能驾驶员模型的响应式 (CLS-R) 闭环仿真，以 10Hz 频率将新观测反馈给规划器实现连续重规划。'
         }
       ];
@@ -862,10 +862,10 @@
         c.stroke();
 
         const metrics = [
-          { label: '安全裕度', val: 0.92, color: '#10B981' },
-          { label: '舒适度', val: 0.96, color: '#3B82F6' },
-          { label: 'Progress', val: 0.81, color: '#8B5CF6' },
-          { label: 'Imitation', val: 0.74, color: '#F59E0B' }
+          { label: '净距不足', val: 0.92, color: '#10B981' },
+          { label: '不舒适度', val: 0.96, color: '#3B82F6' },
+          { label: '推进不足', val: 0.81, color: '#8B5CF6' },
+          { label: '路线偏差', val: 0.74, color: '#F59E0B' }
         ];
 
         const rowH = (h - 14) / metrics.length;
@@ -929,27 +929,19 @@
         c.fill();
         c.restore();
 
-        // 质心与速度矢量 v
-        const cgX = (rearX + frontX) * 0.48;
-        c.beginPath();
-        c.arc(cgX, cy, 4, 0, Math.PI * 2);
-        c.fillStyle = '#DC2626';
-        c.fill();
-
-        c.strokeStyle = '#2563EB';
-        c.lineWidth = 1.6;
-        c.beginPath();
-        c.moveTo(cgX, cy);
-        c.lineTo(cgX + 34, cy - 14);
-        c.stroke();
+        // nuPlan 以后轴为参考点，纵向速度沿车身轴线。
+        const midX = (rearX + frontX) / 2;
+        drawArrowPath(c, [{ x: rearX, y: cy }, { x: rearX + 60, y: cy }], {
+          color: '#2563EB', width: 2, arrowSize: 7
+        });
 
         c.font = '600 9.5px "JetBrains Mono", monospace';
         c.fillStyle = '#065F46';
-        c.fillText('L (轴距)', cgX - 16, cy + 16);
+        c.fillText('L (轴距)', midX - 16, cy + 16);
         c.fillStyle = '#047857';
         c.fillText('δ', frontX + 14, cy - 6);
         c.fillStyle = '#1D4ED8';
-        c.fillText('v, β', cgX + 36, cy - 12);
+        c.fillText('v', rearX + 43, cy - 9);
         c.restore();
       }
 
@@ -996,9 +988,9 @@
 
         // 右上角模式标签印章
         const modeTitleMap = {
-          full: '设计方案：G4 · 动态 RPE 推演 + 硬门控',
-          core: '消融方案：G4 · 保留评分，关闭硬门控',
-          baseline: '对照基线：G2 · SIMPL-Plan 置信度 Top-1'
+          full: '拟议 G4 · 动态 RPE 推演 + 硬门控',
+          core: '计划消融 G4 · 仅仿真关闭风险硬门控',
+          baseline: '已冻结 G1 / G2 · 12 轮全量训练 · Top-1'
         };
         drawBadge(c, modeTitleMap[mode], LOGICAL_W - 405, 32, '#EFF6FF', '#1E40AF', '#BFDBFE', 12);
 
@@ -1303,7 +1295,7 @@
         else if (['actor_encoder', 'map_encoder', 'static_encoder'].includes(node.id)) {
           const styles = {
             actor_encoder: ['F_act:[B,Na,D]', '动态类 0 / 1 / 2 / 7'],
-            map_encoder: ['F_map:[B,Nm,D]', '应用 Route + TL'],
+            map_encoder: ['F_map:[B,Nm,D]', 'G1 屏蔽 / G2 保留'],
             static_encoder: ['F_sta:[B,Ns,D]', '独立静态配额']
           };
           const [badge, note] = styles[node.id];
@@ -1352,14 +1344,14 @@
           c.fillStyle = '#1E293B';
           c.fillText(node.title, tx, ty);
 
-          drawBadge(c, '对照基线 G2', node.x + node.w - 94, node.y + 10, '#E2E8F0', '#334155', null, 10);
+          drawBadge(c, '已冻结 · 12 轮', node.x + node.w - 94, node.y + 10, '#E2E8F0', '#334155', null, 10);
 
           c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('跳过动态 RPE 未来交互推演 · MLP 一次性解码 K=6 条轨迹并取 argmax(p_imit)', tx, ty + 21);
+          c.fillText('G1 屏蔽路线与灯态，G2 保留两者。两组均从 6 条候选中选置信度最高者。', tx, ty + 21);
 
           drawBadge(c, 'τ_base = τ^(argmax p_imit)', tx, ty + 38, '#F1F5F9', '#334155', '#CBD5E1', 10.5);
-          drawBadge(c, 'Loss: L_WTA + λ·L_cls', tx + 210, ty + 38, '#F1F5F9', '#334155', '#CBD5E1', 10.5);
+          drawBadge(c, 'B1 / B3 · 19,616 帧 / 轮', tx + 210, ty + 38, '#F1F5F9', '#334155', '#CBD5E1', 10.5);
         }
 
         else if (node.id === 'proposal_head') {
@@ -1371,7 +1363,7 @@
           c.fillStyle = '#475569';
           c.fillText('K=6 · 五次 Bézier · T=8（0.5–4.0 s）', tx, ty + 18);
 
-          drawBadge(c, 'τ_ego^(k) ∈ ℝ^[B, K, T, 3]', tx, ty + 36, '#FFF7ED', '#C2410C', '#FDBA74', 10.5);
+          drawBadge(c, '控制点 [B, K, 6, 2]', tx, ty + 36, '#FFF7ED', '#C2410C', '#FDBA74', 10.5);
           drawBadge(c, '模仿先验 p_imit^(k)', tx, ty + 64, '#FEF3C7', '#92400E', '#FDE68A', 10.5);
         }
 
@@ -1382,13 +1374,13 @@
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('锁定 M=8 个高相关博弈周车目标', tx, ty + 18);
+          c.fillText('各候选共用至多 8 个近邻目标', tx, ty + 18);
 
           drawBadge(c, 'H_topM^(0) ∈ ℝ^[B, M, D]', tx, ty + 36, '#FFF7ED', '#C2410C', '#FDBA74', 10.5);
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#7C2D12';
-          c.fillText('控制局部交互规模，适配 8GB 显存', tx, ty + 74);
+          c.fillText('按距离与相对接近速度筛选', tx, ty + 74);
         }
 
         else if (node.id === 'dynamic_rpe_loop') {
@@ -1397,7 +1389,7 @@
           c.fillStyle = '#9A3412';
           c.fillText(node.title, tx, ty);
 
-          drawBadge(c, '核心创新 · 反事实推演', node.x + node.w - 142, node.y + 9, '#FFEDD5', '#9A3412', '#FDBA74', 10);
+          drawBadge(c, 'G4 · 拟议条件推演', node.x + node.w - 142, node.y + 9, '#FFEDD5', '#9A3412', '#FDBA74', 10);
 
           // 左侧三个子步骤卡片
           const subX = node.x + 14;
@@ -1491,15 +1483,15 @@
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('基于周车轨迹、路由进度、舒适度与模仿先验评分', tx, ty + 19);
+          c.fillText('路线、推进、舒适、净距与模仿先验（部分代价示意）', tx, ty + 19);
 
           // 嵌入式多目标评分横向柱状图
           drawMiniScoreBars(c, tx, node.y + 48, node.w - 28, 108);
 
-          drawBadge(c, '综合得分: S_total^(k) = Σ w_i · S_i^(k)', tx, node.y + 168, '#F5F3FF', '#5B21B6', '#C4B5FD', 10.5);
+          drawBadge(c, 'G4 规划代价   J₄ = J₃ + wₐ C_interaction', tx, node.y + 168, '#F5F3FF', '#5B21B6', '#C4B5FD', 10.5);
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#64748B';
-          c.fillText('门控消融：保留评分和有效轨迹检查', tx, node.y + 204);
+          c.fillText('G4 消融仍保留代价、可执行性检查与回退', tx, node.y + 204);
         }
 
         else if (node.id === 'risk_gate') {
@@ -1507,19 +1499,19 @@
           c.fillStyle = '#4C1D95';
           c.fillText(node.title, tx, ty);
 
-          drawBadge(c, 'G3 / G4 共用', node.x + node.w - 122, node.y + 10, '#EDE9FE', '#6D28D9', '#C4B5FD', 10);
+          drawBadge(c, 'G3 基础 · G4 扩展', node.x + node.w - 122, node.y + 10, '#EDE9FE', '#6D28D9', '#C4B5FD', 10);
 
           c.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#475569';
-          c.fillText('检查可行驶区、静态障碍与动态包围盒', tx, ty + 21);
+          c.fillText('G3 检查可执行性、道路、静态物和当帧近场目标', tx, ty + 21);
 
-          drawBadge(c, '通过掩码 = DAC ∧ 无静态/动态碰撞', tx, ty + 40, '#FFFFFF', '#5B21B6', '#DDD6FE', 10.5);
+          drawBadge(c, 'G4 增加预测包围盒的时序碰撞检查', tx, ty + 40, '#FFFFFF', '#5B21B6', '#DDD6FE', 10.5);
 
           c.font = '600 11px "JetBrains Mono", monospace';
           c.fillStyle = '#4C1D95';
-          c.fillText('k* = argmax_{k: 𝕀_pass^(k)=1} S_total^(k)', tx, ty + 78);
+          c.fillText('k* = argmin_{k ∈ F_g} J_g(k)', tx, ty + 78);
 
-          drawBadge(c, '通过门控后选取最高分连续轨迹 τ*', tx, ty + 96, '#EDE9FE', '#4C1D95', '#A78BFA', 11);
+          drawBadge(c, '仅在通过者中选择代价最低的轨迹', tx, ty + 96, '#EDE9FE', '#4C1D95', '#A78BFA', 11);
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#6B21A8';
@@ -1565,7 +1557,7 @@
 
           c.font = '500 10.5px "Inter", "Noto Sans SC", sans-serif';
           c.fillStyle = '#047857';
-          c.fillText('支持 nuBoard 多维安全、效率与舒适度自动评测', tx, node.y + 184);
+          c.fillText('nuPlan 计算指标，nuBoard 回放与检查', tx, node.y + 184);
         }
       }
 
@@ -1591,11 +1583,11 @@
         c.fillText('图例说明 (Legend)：', lx + 18, ly + lh / 2);
 
         const items = [
-          { type: 'solid-orange', label: '动态 RPE 推演主干数据流 (核心创新)', x: lx + 165 },
+          { type: 'solid-orange', label: 'G4 动作条件推演（拟实现）', x: lx + 165 },
           { type: 'loop-red', label: '时间步循环推演 (t = 1 ... T)', x: lx + 485 },
-          { type: 'dashed-purple', label: 'G3 / G4 共用硬门控（可消融）', x: lx + 745 },
-          { type: 'dashed-gray', label: 'G2 SIMPL-Plan 基线旁路', x: lx + 1025 },
-          { type: 'solid-green', label: '10Hz 闭环动力学与观测反馈', x: lx + 1315 },
+          { type: 'dashed-purple', label: 'G3 硬门控 · G4 增加时序检查', x: lx + 745 },
+          { type: 'dashed-gray', label: 'G1 / G2 全量基线旁路', x: lx + 1025 },
+          { type: 'solid-green', label: '10 Hz 闭环状态与观测反馈', x: lx + 1315 },
           { type: 'gaussian', label: '周车条件预测轨迹与安全裕度包络', x: lx + 1585 }
         ];
 
