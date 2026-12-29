@@ -1,0 +1,4 @@
+interface:
+  display_name: "毕设开题报告"
+  short_description: "按任务书梳理研究问题、核查实验依据，编写开题报告并从定稿提炼答辩内容"
+  default_prompt: "使用 $thesis-proposal 对照任务书和样例，核查开题报告的研究逻辑、图表与实验依据。"
